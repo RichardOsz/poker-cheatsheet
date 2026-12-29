@@ -795,7 +795,7 @@ f3 = [
  [C("<b>SB</b>","cellbc"), C("<b>QQ+, AK</b>"), C("JJ, TT, AQs"), C("99, AQo and the entire rest of the SB steal range")],
 ]
 story.append(styled_table(f3, [82, 150, 140, 151], NAVY))
-story.append(P("If you opened and a 3-bet comes from the BB specifically (you are SB/BTN), apply the same table - there is no wider continue range vs the BB. If there is a cold caller between you and the 3-bettor, fold everything except 4-bet hands (QQ+, AK).", "body"))
+story.append(P("<b>Notes:</b> <b>(1)</b> This table applies whoever makes the 3-bet, including the BB (e.g. you opened BTN or SB and the BB 3-bets): do not widen your Call column just because the 3-bettor is in a blind. <b>(2)</b> If a player <i>called</i> your open before the 3-bet (open + caller, then a squeeze 3-bet), delete the Call column for your row: 4-bet only the hands in that row's 4-bet column and fold the rest of your open range.", "body"))
 
 story.append(PageBreak())
 story.append(P("Preflop playbook - limps, cold callers, squeezes (deterministic rules)", "h1"))
