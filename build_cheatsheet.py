@@ -108,8 +108,8 @@ def footer(canvas, doc):
     canvas.saveState()
     canvas.setFont("Helvetica", 7)
     canvas.setFillColor(GREY_T)
-    canvas.drawString(36, 28, "Hold'em Poker Math Cheatsheet  |  Worked examples Part D pp.9-12  |  Check your site's rake structure")
-    canvas.drawRightString(W-36, 28, f"{doc.page} / 12")
+    canvas.drawString(36, 28, "Hold'em Poker Math Cheatsheet  |  Examples pp.9-12 | GG Rush addendum  |  Check your site's rake structure")
+    canvas.drawRightString(W-36, 28, f"{doc.page} / 15")
     canvas.setStrokeColor(GREY_M); canvas.setLineWidth(0.6)
     canvas.line(36, 38, W-36, 38)
     canvas.restoreState()
@@ -705,6 +705,80 @@ story.append(styled_table(ddata, [38, 230, 255], GOLD))
 story.append(Spacer(1,4))
 story.append(callout("<b>Formula recap (tear-off):</b> &nbsp;Caller needs <b>e &gt; B/(P+2B)</b> &nbsp;|&nbsp; Bluff needs <b>FE &gt; B/(P+B)</b> &nbsp;|&nbsp; <b>MDF = P/(P+B)</b> (fold at most B/(P+B)) &nbsp;|&nbsp; <b>EV(bet) = FE x P + (1-FE) x [e x (P+2B) - B]</b> &nbsp;|&nbsp; <b>EV(call) = e x (P+2B) - B</b> (+ implied - reverse-implied, - rake). &nbsp;Board anatomy (p.4) sets e/FE; MDA at micros (p.7) sets pool FE; rake (p.6) can flip any break-even answer."))
 story.append(P("If D1-D6 take under 30 seconds each with the formulas above, you have the mechanics. The remaining skill is the estimates: reading ranges, boards and opponents well enough to plug in the right e and FE. That is what pp.3-7 train.", "body"))
+
+# ================= GG RUSH & CASH ADDENDUM =================
+story.append(PageBreak())
+rhdr = Table([[Paragraph("<font face='Helvetica-Bold' size='15' color='#FFFFFF'>GGPOKER RUSH &amp; CASH NL5/NL10 ADDENDUM (100BB)</font>", S["cell"])]], colWidths=[523])
+rhdr.setStyle(TableStyle([("BACKGROUND",(0,0),(-1,-1),NAVY),("LEFTPADDING",(0,0),(-1,-1),12),("TOPPADDING",(0,0),(-1,-1),8),("BOTTOMPADDING",(0,0),(-1,-1),8),("ROUNDEDCORNERS",[4,4,4,4])]))
+story.append(rhdr); story.append(Spacer(1,4))
+story.append(P("For: GGPoker NLHE Rush &amp; Cash, <b>$0.02/$0.05 (NL5, bb = $0.05)</b> and <b>$0.05/$0.10 (NL10, bb = $0.10)</b>, 6-max, <b>100bb buy-ins</b>, anonymous fast-fold pool. Generic pp.1-12 still apply; this page replaces the generic rake assumptions on p.6 for these games. Check the table-info screen in your client - licensed markets/promotions can differ, and some GG guides report eligible Hold'em pots of 30bb+ also contribute 1bb to a Bad Beat Jackpot separate from the rake cap.", "body"))
+rdata = [
+ [P("Rush &amp; Cash rule", "headl"), P("NL5", "head"), P("NL10", "head"), P("Implication", "headl")],
+ [C("<b>Rake</b> 5% of pot, <b>cap 3bb</b> (flat, all stakes)", "cellb"), C("$0.15"), C("$0.30"), C("Cap reached at a <b>60bb pot</b>. Regular GG 6-max caps at these stakes are far higher (about 10bb), so large Rush pots are relatively cheaper.", "cell")],
+ [C("<b>Cash Drop fee</b> 0.5bb from pots <b>30bb+</b>", "cellb"), C("$0.025"), C("$0.05"), C("A step-cost at 30bb: building a 25bb pot into 35bb is more expensive than a smooth 5% model suggests. Cash Drops are redistributed randomly - do not chase them.", "cell")],
+ [C("<b>Preflop rake</b>", "cellb"), C("5% capped"), C("5% capped"), C("<b>Single-raised pot ending preflop: no rake.</b> <b>3-bet pot: raked even if it ends preflop.</b> Steal opens are rake-free if they fold out; 3-bet bluffs that take it down still pay.", "cell")],
+]
+story.append(styled_table(rdata, [165, 65, 65, 228], NAVY))
+story.append(P("Worked rake examples at NL10 (rake + Cash Drop fee only)", "h2"))
+edata = [
+ [P("Final pot", "head"), P("Rake", "head"), P("+ Cash Drop fee", "head"), P("Total taken", "head"), P("Effective %", "head")],
+ [C("<b>20bb ($2)</b>","cellbc"), C("$0.10"), C("$0"), C("$0.10"), C("<b>5.0%</b>","cellbc")],
+ [C("<b>30bb ($3)</b>","cellbc"), C("$0.15"), C("$0.05"), C("$0.20"), C("<b>6.7%</b>","cellbc")],
+ [C("<b>60bb ($6)</b>","cellbc"), C("$0.30 cap"), C("$0.05"), C("$0.35"), C("<b>5.8%</b>","cellbc")],
+ [C("<b>100bb ($10)</b>","cellbc"), C("$0.30 cap"), C("$0.05"), C("$0.35"), C("<b>3.5%</b>","cellbc")],
+]
+story.append(styled_table(edata, [105, 100, 110, 100, 108], TEAL))
+story.append(P("<b>Adjusted EV formulas (use these at NL5/NL10):</b>", "h3"))
+story.append(callout("<b>Bluff:</b> EV = FE x [P - rake(P+B) - fee] - (1-FE) x B &nbsp;&nbsp;|&nbsp;&nbsp; <b>Call:</b> EV = e x [(P+B) - rake(P+2B) - fee] - (1-e) x B, where rake(x) = min(5% x, 3bb) and fee = 0.5bb if final pot &gt;= 30bb else 0. Work in bb first, convert at the end. If your market also deducts a Bad Beat Jackpot contribution, add it inside the brackets.", GOLD_L, GOLD))
+story.append(P("How this changes the generic advice", "h2"))
+for b in [
+ "<b>Thin medium pots (20-40bb) are the rake trap</b> - exactly the generic p.6 warning, sharpened by the 30bb fee step. Break-even river calls and thin turn value bets here should be folds/bet less.",
+ "<b>Clear big pots (60bb+) are relatively cheaper</b> (cap binds). Do not under-bet strong value purely from rake fear in 100bb pots; the cap means extra pot growth on the river is taxed less at the margin.",
+ "<b>Steals vs 3-bets:</b> open-raising to take the blinds unraked is profitable wider; a 3-bet bluff that folds everyone out was still raked - demand a little more fold equity / blocker quality than the rake-free p.1 table implies.",
+ "<b>Rakeback:</b> GG Ocean Rewards returns part of rake/fees by tier, adjusted by an opaque player-value index (winners typically get less). Effective rake = paid rake x (1 - your actual cashback %). Check your tier in the client; do not price decisions off headline maximum cashback.",
+ "<b>Fast-fold pool:</b> opponents rotate every hand and third-party HUDs are not available, so p.7 MDA *pool* defaults matter more than reads on individuals. Volume is 200-300 hands/hour/table - rake/hour is large even when rake/hand is capped, so marginal burn spots add up fast.",
+ "<b>100bb note:</b> your buy-in keeps the cheatsheet's SPR assumptions valid. (At the shorter default Rush buy-ins found in some lobbies, cut speculative implied-odds calls - pp.3, Example 7.)",
+]:
+    story.append(P(f"<font color='#0F766E'><b>-</b></font>&nbsp;&nbsp;{b}", "body"))
+
+story.append(PageBreak())
+story.append(P("Preflop ranges - RFI (6-max, 100bb, Rush &amp; Cash NL5/NL10)", "h1"))
+story.append(P("Anonymous micro pool defaults: value-heavy, exploit limpers, fold to 3-bets more than solver charts suggest. Frequencies are approximate combo percentages. Shorthand: <b>77+</b> = 77..AA, <b>A2s+</b> = A2s..AKs (suited aces), <b>AK</b> = AKs+AKo, <b>98s+</b> = 98s, T9s, JTs... Open sizes: <b>2.5bb</b> (2.2bb on BTN/SB is fine), 3-bet to ~9bb IP / ~11bb OOP vs a 2.5bb open. <b>Do not open-limp</b> (except rare completed-pot SB/BB spots).", "body"))
+rfidata = [
+ [P("Position", "head"), P("RFI target", "head"), P("Raise hands (recommended)", "headl"), P("Micro-pool note", "headl")],
+ [C("<b>UTG</b>","cellbc"), C("12-14%"), C("<b>99+, AK, AQ, AJs, A2s+, KQs</b>"), C("Tightest seat. Fold 88-/ATs/KJs/JTs preflop - they are HJ/CO raises, not UTG raises, vs this pool.", "cell")],
+ [C("<b>HJ</b>","cellbc"), C("16-19%"), C("<b>77+, ATs+, A2s+, AK, AQ, KQs, KJs, QJs, JTs, 98s</b>"), C("Add 77/88 and suited broadway/connectors. Still fold A9o/KTo.", "cell")],
+ [C("<b>CO</b>","cellbc"), C("24-29%"), C("<b>22+, A9s+, A2s+, ATs+, AK/AQ/ATo, K9s+, Q9s+, J9s+, T9s, 98s, 87s, 76s, 65s, KTo, QTo</b>"), C("First seat where small pairs and 65s-87s become raises (100bb set-mining/implied odds are real).", "cell")],
+ [C("<b>BTN</b>","cellbc"), C("40-46%"), C("<b>22+, A2s+, A8o+, K7s+, K9o+, Q9s+, Q9o, J8s+, J9o, T8s+, T9o, 98s-54s suited connectors</b>"), C("Steal wide vs blinds - unraked if everyone folds. Fold junk offsuit (72o, K2o, Q4o...) even here.", "cell")],
+ [C("<b>SB</b>","cellbc"), C("32-38% raise"), C("<b>22+, A2s+, A8o+, K9s+, KJo+, Q9s+, QTo+, J9s+, T9s, 98s, 76s, 65s</b>"), C("Raise/fold simplification: open-raise, then fold to a BB 3-bet with almost everything except QQ+, AK, AQs. No limp.", "cell")],
+ [C("<b>BB</b>","cellbc"), C("-"), C("No RFI (defending seat - see next page)"), C("You already invested 1bb. Defend wide vs late opens, tight vs early opens.", "cell")],
+]
+story.append(styled_table(rfidata, [62, 78, 205, 178], NAVY))
+story.append(callout("<b>Exploiting limpers (very common at NL5/NL10):</b> isolate to <b>4.5-5bb</b> with roughly your CO/BTN raise range plus any pair and suited ace - limpers cap their range and over-fold postflop. Flat-call limpers only with pairs/suited connectors in position. Never limp behind yourself to 'keep it cheap': you surrender the rake-free steal and play guessing-game pots."))
+story.append(P("Adjusting RFI after one cheap look at the pool: if the table/pool folds to raises at a station-free rate, widen BTN/CO steals first (steals are unraked). If 3-bets are frequent and you are opening into them, tighten UTG/HJ and fold speculative CO opens (65s, small pairs) that cannot continue.", "body"))
+
+story.append(PageBreak())
+story.append(P("Preflop ranges - 3-bet, calls, blind defence (100bb)", "h1"))
+story.append(P("vs a 2.5bb RFI. '3-bet' sizes: ~9bb when you are in position on the raiser, ~11bb out of position. Remember a 3-bet pot that ends preflop is raked on GG.", "body"))
+tdata = [
+ [P("Raiser", "head"), P("3-bet (value)", "headl"), P("Call (mostly IP / premium OOP)", "headl"), P("Fold", "headl")],
+ [C("<b>UTG</b>","cellbc"), C("<b>QQ+, AK</b> (approx 3%)"), C("JJ, TT, 99, AQs (call IP; JJ/AQs ok OOP)"), C("AQo OOP, 88-, suited connectors, KQs - fold vs this tight range at micros", "cell")],
+ [C("<b>HJ</b>","cellbc"), C("<b>TT+, AQ+, AK</b>"), C("99-77, AJs, KQs, A2s+ (IP)"), C("ATo, KJo, QJo, suited gappers (65s-) OOP", "cell")],
+ [C("<b>CO</b>","cellbc"), C("<b>99+, ATs+, AQo+, AK, KQs</b>; A5s-A2s bluffs IP only"), C("88-22, A9s-A2s, KJs, QJs, JTs, 98s, 76s"), C("Dominated offsuit broadway (KTo, QTo) OOP; weak suited kings OOP", "cell")],
+ [C("<b>BTN</b>","cellbc"), C("<b>88+, A8s+, ATo+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s-</b>; A5s-A2s blocker bluffs selectively (approx 10-13% total)"), C("77-22, A2s-A7s (OOP call less), K7s-K9s, Q8s-Q9s, suited connectors 87s-54s IP"), C("Trash offsuit, weak aces without backdoors OOP vs a wide BTN open you cannot realise equity with", "cell")],
+ [C("<b>SB</b> (hero BB)","cellbc"), C("<b>Wide: 22+, A2s+, A8o+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s, 87s</b> (approx 18-22%)"), C("Remaining broadway/suited hands with playability"), C("Junk that free-plays badly: 72o, K2o-Q4o type trash - check and realise", "cell")],
+]
+story.append(styled_table(tdata, [82, 150, 150, 141], TEAL))
+story.append(P("Blind vs blind &amp; facing 3-bets", "h2"))
+for b in [
+ "<b>SB vs BB 3-bet:</b> fold your whole steal range except 4-bet/call premiums. Recommended: 4-bet QQ+, AK; call TT, JJ, AQs only if stacks are deep and you will fold most flops - at NL5/NL10 folding those to a BB 3-bet is also fine and how most of the pool profits.",
+ "<b>BB vs SB open:</b> 3-bet wide (table above) or call with hands that flop well. Do not fold the BB automatically to a min-raise/2.5bb SB open - you are closing the action with 1bb already in.",
+ "<b>Facing a 3-bet as opener:</b> the Rush pool 3-bets value-heavy and is under-bluffing in many games. Continue with QQ+, AK (4-bet) and call TT/JJ/AQs/AKo in position; fold AJ/AQ offsuit, KQs and speculative suited hands that opened wide (CO/BTN) far more than solver charts say. This is the single biggest preflop leak to exploit at these stakes: tighten up vs 3-bets, never hero-call 4-bet pots.",
+ "<b>Squeeze:</b> only with QQ+, AK and (IP, vs limpers/fishy overcallers) A5s-type blockers. Anonymous fast-fold gives you no reliable read to bluff-squeeze on - skip the fancy spots.",
+ "<b>4-bet sizing:</b> ~22-25bb to go, or jam when effective stacks are &lt;60bb. Do not 4-bet/call small - at 100bb you are committing to play a big, raked pot.",
+]:
+    story.append(P(f"<font color='#0F766E'><b>-</b></font>&nbsp;&nbsp;{b}", "body"))
+story.append(callout("<b>One-line summary for these games:</b> &nbsp;tight early RFI, wide late steals (unraked), value-heavy 3-bets, fold a lot to 3-bets, defend the BB wide vs BTN/SB but tight vs UTG - then let the postflop rake math (p.13) kill your thin medium-pot ideas."))
 
 doc = SimpleDocTemplate(OUT, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=28, bottomMargin=40,
                         title="Hold'em Poker Math Cheatsheet", author="Poker Cheatsheet")
