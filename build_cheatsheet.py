@@ -796,6 +796,18 @@ f3 = [
 ]
 story.append(styled_table(f3, [82, 150, 140, 151], NAVY))
 story.append(P("<b>Notes:</b> <b>(1)</b> This table applies whoever makes the 3-bet, including the BB (e.g. you opened BTN or SB and the BB 3-bets): do not widen your Call column just because the 3-bettor is in a blind. <b>(2)</b> If a player <i>called</i> your open before the 3-bet (open + caller, then a squeeze 3-bet), delete the Call column for your row: 4-bet only the hands in that row's 4-bet column and fold the rest of your open range.", "body"))
+story.append(P("Calling an all-in after your 4-bet (villain 5-bet jams, 100bb effective)", "h2"))
+story.append(P("You invested ~24bb with the 4-bet, so calling a jam costs ~76bb more into a ~201bb pot: you need roughly <b>38% equity</b> vs the jam range. Assume a typical NL5/NL10 jam range of QQ+, AK (occasionally JJ/AQs):", "body"))
+jamdata = [
+ [P("Your hand", "headl"), P("Approx. equity vs jam range", "head"), P("Action", "headl")],
+ [C("<b>AA, KK</b>","cellb"), C("65-85%"), C("<b>Call</b>")],
+ [C("<b>QQ</b>","cellb"), C("~50%"), C("<b>Call</b>")],
+ [C("<b>AKs, AQs</b>","cellb"), C("~40-45% / ~40%"), C("<b>Call</b>")],
+ [C("<b>AKo</b>","cellb"), C("~35-37%"), C("<b>Fold</b> - call only if villain demonstrably jams wider than QQ+/AK")],
+ [C("<b>JJ, TT, AQo, 4-bet bluffs (e.g. A5s)</b>","cellb"), C("&lt;35%"), C("<b>Fold</b> - a 4-bet bluff never calls a jam")],
+]
+story.append(styled_table(jamdata, [180, 150, 193], RED))
+story.append(P("<b>Exception - shorter stacks:</b> at &lt;60bb effective the calling price falls to ~25-30% equity, so <b>JJ and AKo become calls too</b> (QQ/AK/AQs already call). At 100bb, JJ only becomes a call if the jam range demonstrably includes JJ/AQs/light jams.", "body"))
 
 story.append(PageBreak())
 story.append(P("Preflop playbook - limps, cold callers, squeezes (deterministic rules)", "h1"))
