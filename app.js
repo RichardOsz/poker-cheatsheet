@@ -683,7 +683,7 @@
     "BB>HJ": { top: ["TT+", "AQ+", "AK"], call: ["99-77", "AJs", "KQs"] },
     "BB>CO": { top: ["99+", "ATs+", "AQo+", "AK", "KQs", "A2s-A5s"], call: ["88-22", "A6s-A9s", "KJs", "KTs", "QJs", "QTs", "JTs", "J9s", "T9s", "98s", "87s", "76s"] },
     "BB>BTN": { top: ["77+", "A8s+", "ATo+", "K9s+", "KTo+", "Q9s+", "J9s+", "T9s", "98s", "A2s-A5s"], call: ["66-22", "A6s-A7s", "K7s", "K8s", "Q7s", "Q8s", "J7s", "J8s", "T8s", "87s", "76s", "65s", "54s"] },
-    "BB>SB": { top: ["22+", "A2s-AKs", "A8o+", "K9s+", "KTo+", "Q9s+", "J9s+", "T9s", "98s", "87s"], call: ["A2o-A7o", "K7o", "K8o", "Q7o", "Q8o", "J7o", "J8o", "T7o", "T8o", "97s", "86s", "75s", "64s", "53s"] },
+    "BB>SB": { top: ["22+", "A2s-AKs", "A8o+", "K9s+", "KTo+", "Q9s+", "J9s+", "T9s", "98s", "87s"], call: ["A2o-A7o", "K7o", "K8o", "Q7o", "Q8o", "J7o", "J8o", "T7o", "T8o", "97s", "86s", "75s", "64s", "63s", "53s"] },
   });
   const FACING3_SETS = expandRows({
     UTG: { top: ["QQ+", "AK"], call: ["JJ", "TT", "AQs"] },
