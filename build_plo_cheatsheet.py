@@ -217,13 +217,13 @@ story.append(two_col(
         "With nut advantage only (no medium hands in range), pot sizing maximises value vs second-nuts and folds out better draws."])))
 story.append(P("A2. Bluff-to-value frequency (heads-up guide; tighten multiway)", "h2"))
 story.append(P("To make an indifferent caller: bluff fraction of your betting range approx = caller's break-even equity (p.1) - 33% pot: 20% bluffs (1:4), 50% pot: 25% (1:3), pot bet: 33% (1:2). <b>PLO correction:</b> multiway you need <i>every</i> opponent to fold, so bluff frequencies that are balanced heads-up are far too bluff-heavy 3-4 ways - cut bluffs roughly by the number of opponents who must all fold.", "body"))
-story.append(P("<b>Beginner simplification:</b> roughly 1 bluff per 2-3 value bets at half-to-pot sizes heads-up; fewer multiway; fewer still with showdown value. Choose bluffs by blockers: holding A/K of the flush suit removes the nut-flush combos opponents call with (Part C #7).", "body"))
+story.append(P("<b>Beginner simplification:</b> roughly 1 bluff per 2-3 value bets at half-to-pot sizes heads-up; fewer multiway; fewer still with showdown value. Choose bluffs by blockers: holding A/K of the flush suit removes the nut-flush combos opponents call with (extended spot #7, p.7).", "body"))
 story.append(P("A3. Semi-bluffs: combo draws are the engine of PLO aggression", "h2"))
 story.append(P("A flush draw + wrap/straight draw hand is not a 'maybe' - with redraws its effective equity is often 30-40% to the river, so it can bet profitably below pure-bluff break-even: EV approx <b>FE x P + (1-FE) x [e x (P+2B) - B]</b> with honest, discounted e. Two-card requirements matter: a nut flush draw needs <b>two suited hole cards</b> of the board suit; one-suited is only a backdoor flush (see p.5). <b>Beginner:</b> bet/raise combo draws on wet boards where you also have fold equity; check-call naked one-suit flush draws on dry boards where nobody folds and your flush is not nut.", "body"))
 story.append(P("A4. Geometric sizing &amp; stack-to-pot (the PLO overbet)", "h2"))
 story.append(two_col(
     [P("<b>Intermediate: bet pot-pot-pot math</b>")] + bullets([
-        "Pot $30 preflop (100bb stacks $100): pot bet flop $30, call -&gt; turn pot $90, pot bet $90 would need $120 total committed by turn - you are broadly committed. Decide on the flop if <i>both</i> streets work, not just street one.",
+        "Pot $30 preflop (100bb stacks $100): pot bet flop $30, call -&gt; turn pot $90, pot bet $90 would be $120 in postflop bets by the turn - you are broadly committed. Decide on the flop if <i>both</i> streets work, not just street one.",
         "Use 50-75% pot flop bets to keep turn/river options (check back best hand, bet pot river) instead of geo-committing with a marginal range."]),
     [P("<b>Beginner warning</b>")] + bullets([
         "Do not pot-bet the flop with medium hands (second pair, non-nut wrap) 'because pot-limit'. You fold out worse, get called/raised only by better, and strand yourself with SPR ~1 and a bluff-catcher.",
@@ -234,7 +234,7 @@ story.append(PageBreak())
 story.append(plo_banner("PART B - YOU ARE FACING A BET (pot-limit rules)", RED)); story.append(Spacer(1,4))
 story.append(P("Answer in order: <b>(1) Price</b> (pot odds) &nbsp;<b>(2) Equity vs the betting range(s)</b> - in PLO, often 2+ ranges &nbsp;<b>(3) Future streets:</b> redraws, implied and reverse-implied odds - bigger effects than NLHE because nut combos are scarcer and two-card blockers swing ranges.", "body"))
 story.append(P("B1. Pot odds &amp; the raise you are facing", "h2"))
-story.append(P("Use p.1: half-pot bet needs 25% equity, pot bet 33%, 150% (via raise) 37.5%. <b>Pot-limit wrinkle:</b> a pot-sized <i>raise</i> can make the price much bigger than the original bet: pot $100, opp bets $50, you raise max to $200, opp re-raises... always recompute with the <i>actual</i> amount you must call into the <i>actual</i> pot (final pot if you call = current pot + your call). Worked in Example 5.", "body"))
+story.append(P("Use p.1: half-pot bet needs 25% equity, pot bet 33%, 150% (via raise) 37.5%. <b>Pot-limit wrinkle:</b> a pot-sized <i>raise</i> can make the price much bigger than the original bet: pot $100, opp bets $50, you raise max to $200, opp re-raises... always recompute with the <i>actual</i> amount you must call into the <i>actual</i> pot (final pot if you call = current pot + your call). Worked in Example 4.", "body"))
 story.append(callout("<b>EV(call, no future action) = e x (P + 2B) - B</b> &nbsp;|&nbsp; With future streets: <b>+ implied</b> (extra won when you hit nut/redraw) <b>- reverse-implied</b> (extra lost when you hit second-best). In PLO, discount any draw that is not the nuts <i>hard</i>: second-nut flush and lower wraps lose big pots to the nut combos you are blocking/unblocking.", RED_L, RED))
 story.append(P("B2. MDF - heads-up guide, multiway warning", "h2"))
 story.append(P("<b>MDF = P/(P+B)</b> heads-up (half-pot: defend 67%). <b>Multiway there is no single MDF number:</b> the bettor needs <i>all</i> defenders to fold to profit, so each defender can fold more than heads-up MDF without handing out auto-profit - and a bettor bluffing into 3 players needs each to fold far more often than heads-up break-even. As defender multiway: fold marginal hands much more freely, especially out of position; continue mainly with nut draws, sets made of your two hole cards, and hands that can raise.", "body"))
@@ -242,14 +242,14 @@ story.append(P("B3. Implied &amp; reverse-implied odds - amplified in PLO", "h2"
 story.append(two_col(
     [P("<b>Implied odds (+)</b> - INTERMEDIATE")] + bullets([
         "Good for: <b>nut</b> flush draws with redraws, nut wraps, sets (three of a kind using a hole pair) vs deep stacks that pay off.",
-        "Quantify: needed hit% falls by roughly (hit% x expected extra won). If villain cannot pay (dry board they check back), implied odds are ~0 - use raw pot odds."]),
+        "Quantify in dollars: add hit% x expected extra won to EV (the price you can pay rises; hit% itself does not change). If villain cannot pay (dry board they check back), implied odds are ~0 - use raw pot odds."]),
     [P("<b>Reverse-implied odds (-)</b> - INTERMEDIATE")] + bullets([
         "Worse when: your flush is not nut (one suited card of the suit, or K-high flush vs A-high in range), your wrap is not the nut wrap, board pairs on the river, SPR is high and your hand is face-up.",
         "Fix in practice: demand a premium over pot odds - e.g. need 35-40% effective equity to call a 25% price with a non-nut flush draw deep."])))
 story.append(P("B4. Turn decisions: equity-to-river is not a licence to call the flop", "h2"))
 story.append(P("A draw with 35% equity <i>to the river</i> does not have 35% equity to the turn. Calling a flop bet to 'see the turn' must price the turn decision too: if you miss the turn (usually), can you fold the turn bet profitably, and does hitting the turn give you a nut hand or a second-best hand facing a pot bet? In PLO, prefer continuing with draws that have <b>redraws on the turn</b> (hit turn, still live to river) and nut outs; fold one-street draws that brick into unplayable river spots even at seemingly good flop odds.", "body"))
 story.append(P("B5. River calls: combo counting with two-card blockers", "h2"))
-story.append(P("River EV(call) is the B1 formula with e vs the <i>betting</i> range. Count combos in two piles - value vs bluff - and apply your two hole cards to <b>both</b> piles separately: a card that removes nut-flush value combos helps your call; a card that removes his bluff combos hurts it. Because every player holds 4 cards, a single blocker can remove a surprising share of a specific nut combo family (e.g. A of clubs removes every nut-flush combo using A clubs). <b>BEGINNER:</b> fold bluff-catchers to pot bets on monotone/paired rivers vs passive players. <b>EXPERT:</b> call precisely when your blockers remove value combos and keep his bluff combos intact (Example 6).", "body"))
+story.append(P("River EV(call) is the B1 formula with e vs the <i>betting</i> range. Count combos in two piles - value vs bluff - and apply your two hole cards to <b>both</b> piles separately: a card that removes nut-flush value combos helps your call; a card that removes his bluff combos hurts it. Because every player holds 4 cards, a single blocker can remove a surprising share of a specific nut combo family (e.g. A of clubs removes every nut-flush combo using A clubs). <b>BEGINNER:</b> fold bluff-catchers to pot bets on monotone/paired rivers vs passive players. <b>EXPERT:</b> call precisely when your blockers remove value combos and keep his bluff combos intact (count both piles separately, as above).", "body"))
 story.append(PageBreak())
 
 # ---------- PAGE 4 : BOARD ANATOMY ----------
@@ -259,7 +259,7 @@ bdata = [
  [P("Flop texture (example)", "headl"), P("Favours", "head"), P("Two-card logic - why", "headl"), P("Adjustment", "headl")],
  [C("<b>Dry high, rainbow</b><br/>K-7-2 rainbow","cellb"), C("<b>Raiser</b><br/>range + nuts"), C("AA/KK/AK hole pairs and broadway combos sit in opening ranges; caller needs a set/straight-combo to continue big.","cell"), C("<b>Bettor:</b> small-to-pot bets with pairs + A/K blockers. <b>Caller:</b> fold weak pairs; raise sets only." ,"cell")],
  [C("<b>Wet connected, two-tone</b><br/>9-8-7 two-tone","cellb"), C("<b>Caller</b><br/>wraps + draws"), C("Rundown/wrap combos (JT98, T9xx) live in calling ranges; raiser capped on many straights.","cell"), C("<b>Bettor:</b> check/small polar. <b>Caller:</b> raise combo draws, pot-control sets that are not nuts yet." ,"cell")],
- [C("<b>Paired high</b><br/>K-K-8","cellb"), C("<b>Pocket-pair holder</b>"), C("Full houses need a hole pocket pair (or the board pair + pair) - exactly <b>two</b> hole cards. Whoever opened/called with KK/QQ/JJ owns boats.","cell"), C("Pot-bet boats thin; fold sets (now second-best) to pressure. Board pair = treat pairs as bluff-catchers." ,"cell")],
+ [C("<b>Paired high</b><br/>K-K-8","cellb"), C("<b>Pocket-pair holder</b>"), C("Full houses use a hole pocket pair (matching the board pair or the kicker) - exactly <b>two</b> hole cards. Whoever opened/called with KK/QQ/JJ/88-type pairs owns boats.","cell"), C("Pot-bet boats; fold trips/two pair below boat level to pressure. Board pair = treat unmatched pairs as bluff-catchers." ,"cell")],
  [C("<b>Monotone</b> (3 to a flush)<br/>A-Q-6 same suit","cellb"), C("<b>Nut-flush holder</b>"), C("Flush = board suit x2 hole cards. Caller has more one-suited draws; raiser more A/K-suited nut combos. Rank of your flush card decides everything.","cell"), C("Bet/raise nut flush + combo draws; fold/call-down non-nut flushes only at good prices. No range bets." ,"cell")],
  [C("<b>Low connected</b><br/>6-5-4 type boards","cellb"), C("<b>Caller / rundown</b>"), C("Wheel wraps and small pairs in calling ranges make straights/sets; high pair ranges miss.","cell"), C("Bettor checks back high pairs often. Caller probes/raises combo draws cheaply." ,"cell")],
  [C("<b>Double-suited turn/river</b> (flush + straight completes with redraw suits)","cellb"), C("<b>Combo-draw holder</b>"), C("Cards that complete one draw often give the other draw too - redraw equity is a nut-advantage multiplier.","cell"), C("Barrel cards that complete <i>your</i> double-suited range; check back second-nut completions." ,"cell")],
@@ -288,7 +288,7 @@ ddata = [
  [C("<b>Nut flush draw</b> (2 hole cards of board suit, e.g. A-K suited on Q-6-x of that suit)","cellb"), C("9 flush outs, all nut flush. Redraws if turn completes straight too.","cell"), C("Full price: treat hit% as win% before river pairing cards. Best semi-bluff candidate." ,"cell")],
  [C("<b>Non-nut flush draw</b> (K/Q-high flush possible; A of suit live)","cellb"), C("9 flush cards, but highest flush cards lose to nut flush combos. Effective (win) outs fewer.","cell"), C("Discount hit% by combos where villain holds the ace/king of the suit. Demand implied premium OOP." ,"cell")],
  [C("<b>One-suited flush draw</b> (1 hole card of board suit, board has 2)","cellb"), C("Backdoor only: needs turn <i>and</i> river of the suit. Not a 9-out draw.","cell"), C("Price as a backdoor (~4-5% to river), never as a flush draw. Play for pair/straight equity instead." ,"cell")],
- [C("<b>Wrap</b> (two hole cards extend a straight both sides, e.g. hole T-9 on Q-J-8 boards)","cellb"), C("Up to ~17 straight outs in the best textures - count ranks, remove flush-overlap duplicates. Top wrap = nut straight; lower wraps lose to higher wraps.","cell"), C("Count unique outs, then ask: 'when the wettest card lands, am I nuts?' If not, haircut equity." ,"cell")],
+ [C("<b>Wrap</b> (two hole cards extend a straight both sides, e.g. hole T-9 on Q-J-8 boards)","cellb"), C("Straight outs alone are at most about 8 cards (two completing ranks). Larger textbook counts (15-17) always include flush/pair outs - count <b>unique</b> cards. Top wrap = nut straight; lower wraps lose to higher wraps.","cell"), C("Count unique outs, then ask: 'when the wettest card lands, am I nuts?' If not, haircut equity." ,"cell")],
  [C("<b>Combo draw</b> (flush + straight/wrap, double-suited boards)","cellb"), C("Unique outs = flush outs + straight outs - overlap cards. Redraws on turn raise river equity sharply.","cell"), C("The premier PLO semi-bluff: bet/raise, do not just call, when folds + redraw equity both exist." ,"cell")],
  [C("<b>Pair outs</b> (hole pair pairs board / board pair cards)","cellb"), C("Pairing only helps if it beats villain - on paired boards a new pair often means full house for someone.","cell"), C("Usually discount pair outs to near zero on paired/wet boards. Pure overpair outs when behind are real." ,"cell")],
 ]
@@ -299,8 +299,8 @@ plo_notes = {4:"Nut-only outs?",6:"",8:"Typical combo-draw zone",9:"Flush draw (
 for n in [4,6,8,9,10,12,15]:
     r = outs_row(n); r.append(P(plo_notes.get(n,""),"cell")); outs_data.append(r)
 story.append(styled_table(outs_data,[70,140,160,153],TEAL))
-story.append(P("These percentages assume <i>every out wins the pot</i>. In PLO that fails often: price the draw at (hit% x P-you-win-when-you-hit), not hit% alone. A 15-out wrap that loses to the nut straight 30% of the time it hits is an 15-out draw with approx 10.5 effective outs.", "body"))
-story.append(callout("<b>Redraw rule (Intermediate):</b> &nbsp;a turn card that hits your flush draw but leaves a straight redraw (or vice versa) is worth far more than a bare hit - you can call river pressure with two ways to win. Backdoor redraws on the turn similarly rescue otherwise-foldable turn spots (Example 2)."))
+story.append(P("These percentages assume <i>every out wins the pot</i>. In PLO that fails often: price the draw at hit% x P(win | hit), not hit% alone. A 15-out draw that loses to the nut straight 30% of the time it hits is a 15-out draw with approx 10.5 effective outs.", "body"))
+story.append(callout("<b>Redraw rule (Intermediate):</b> &nbsp;a turn card that hits your flush draw but leaves a straight redraw (or vice versa) is worth far more than a bare hit - you can call river pressure with two ways to win. Backdoor redraws on the turn similarly rescue otherwise-foldable turn spots (Example 3)."))
 story.append(PageBreak())
 
 # ---------- PAGE 6 : AUTO-PROFIT CORE ----------
@@ -320,7 +320,7 @@ for s in [
   "He needs 33% equity to call a pot bet with second-best hands that win only against your bluffs - and your blockers remove exactly those bluff-catchers' combos."),
  ("4","Board-pair pot bet with boat combos","INTERMEDIATE","RIVER (also TURN paired boards)","Board pairs (K-K-8 type). Your preflop range holds pocket pairs that make full houses; opponent capped to trips/pairs.",
   "Bet pot for value with boats, small/pot bluffs with blockers that remove his full-house combos (holding a K or the paired rank).",
-  "Full-house combos are scarce two-card combos - counting them beats 'board pair = scary'. Opponent calls needing 33% with trips that lose to every boat/bluff you actually hold."),
+  "Full-house combos are scarce two-card combos - counting them beats 'board pair = scary'. Opponent calls needing 33% equity - his trips lose to your boats and beat only your bluffs, so he needs exactly the balanced bluff fraction you are not giving him."),
  ("5","Free-card check with nut wrap, bet the brick river","BEGINNER","TURN -> RIVER","You hold a nut wrap/combo draw OOP. Turn bricks (no completion, no villain improvement).",
   "Check turn to realise equity cheaply, then pot-bet brick rivers as a polar bluff/value bet.",
   "You do not pay turn pot odds with a draw that was ahead of villain's c-betting range; the river pot bet then needs only its usual FE vs a range that also bricked."),
@@ -379,16 +379,16 @@ story.append(PageBreak())
 story.append(P("Preflop - facing RFI, 3-bets, blinds (100bb)", "h1"))
 defdata = [
  [P("Spot", "head"), P("3-bet / raise", "headl"), P("Call", "headl"), P("Fold", "headl")],
- [C("<b>IP vs early RFI</b> (BTN/CO vs UTG/HJ)","cellb"), C("<b>AAxx, KKds, AKds</b> (to 9bb)"), C("QQds, JJds, AQds, TT, AQs, pairs 99-66, double-suited rundowns"), C("Single-suited aces with weak kickers OOP-style, dominated broadways, small pairs vs UTG")],
- [C("<b>OOP vs RFI</b> (SB/BB vs CO/BTN)","cellb"), C("<b>AAxx, KKds, AKds, QQds</b> (to 11bb)"), C("JJds, TT, AQds, 99-77, ATs (BB only)"), C("Everything speculative - OOP PLO punishes weak draws/suited trash")],
+ [C("<b>IP vs early RFI</b> (BTN/CO vs UTG/HJ)","cellb"), C("<b>AAxx, KKxx, AKds</b> (to 9bb)"), C("QQds, JJds, AQds, TT, AQs, pairs 99-66, double-suited rundowns"), C("Single-suited aces with weak kickers OOP-style, dominated broadways, small pairs vs UTG")],
+ [C("<b>OOP vs RFI</b> (SB/BB vs CO/BTN)","cellb"), C("<b>AAxx, KKxx, AKds, QQds</b> (to 11bb)"), C("JJds, TT, AQds, 99-77, ATs (BB only)"), C("Everything speculative - OOP PLO punishes weak draws/suited trash")],
  [C("<b>BB vs BTN RFI</b>","cellb"), C("<b>AAxx-KKxx, AKds, QQds, JJds (polar)</b>"), C("Pairs TT-22, suited aces A8s+, double-suited broadways/connectors (KQJT down to 87s type)"), C("Unpaired offsuit trash; one-suited weak kings/queens with no straight potential")],
  [C("<b>BB vs SB RFI</b>","cellb"), C("<b>22+, A2s+ (any suited ace), broadway ss/ds</b>"), C("Remaining suited connectors/broadways with two-card straight/flush potential"), C("Pure trash (72o etc) - surrender the blind, do not defend on hope")],
- [C("<b>Facing a 3-bet as opener</b>","cellb"), C("<b>4-bet AAxx, KKds (to 22bb+ / jam short)</b>"), C("QQds, AKds, JJds only in position; fold them OOP vs aggressive 3-bets"), C("Everything else you opened - including TT, AQs, pairs - fold to the 3-bet at micros/low stakes")],
+ [C("<b>Facing a 3-bet as opener</b>","cellb"), C("<b>4-bet AAxx, KKxx (to 22bb+ / jam short)</b>"), C("QQds, AKds, JJds only in position; fold them OOP vs aggressive 3-bets"), C("Everything else you opened - including TT, AQs, pairs - fold to the 3-bet at micros/low stakes")],
 ]
 story.append(styled_table(defdata, [130, 130, 140, 123], TEAL))
 story.append(P("Sizing &amp; stacks", "h2"))
 for b in [
- "<b>3-bet sizing:</b> 9bb IP / 11bb OOP vs a 2.5bb open (pot-limit max vs 2.5bb is 9bb before blinds/calls are added - Example 7). Deeper effective stacks (&gt;100bb) allow the same prices; shorter stacks (&lt;50bb) make 3-bet-or-fold with premiums/draws cleaner than 3-bet/call OOP lines.",
+ "<b>3-bet sizing:</b> 9bb IP / 11bb OOP vs a 2.5bb open (pot-limit max vs a 2.5bb open is 9bb total - Example 6). Deeper effective stacks (&gt;100bb) allow the same prices; shorter stacks (&lt;50bb) make 3-bet-or-fold with premiums/draws cleaner than 3-bet/call OOP lines.",
  "<b>SPR after a preflop pot battle:</b> open-call pots start ~5-6bb, so a flop pot bet + call leaves turn SPR ~2 - you are committing by the turn. Enter pots preflop only with hands you can continue on most turns (redraws, pairs that improve, nut draws).",
  "<b>Short stacks:</b> play fewer speculative hands preflop (small pairs/suited connectors need implied odds), raise premiums for value and fold/call by pot odds postflop.",
 ]:
@@ -433,7 +433,7 @@ story.append(ex_calc(["Step", "Math", "Result"], [
  ["If villain calls $150 more", "Pot = $100+50+200 = $350, you have $50 back", "Turn SPR = 50/350 = 0.14 - pot-committed"],
  ["With only $180 behind", "Max raise is capped by stack", "Jam $180 - same commitment, no decision left"],
 ], [150, 190, 183], TEAL)); story.append(Spacer(1,3))
-story.append(ex_take("In pot-limit, 'raise pot' is a commitment decision, not a sizing tweak. Before raising max with a draw, price the turn SPR you create: if a raise leaves you pot-committed on the turn with a non-nut draw, consider calling instead (Example 2)."))
+story.append(ex_take("In pot-limit, 'raise pot' is a commitment decision, not a sizing tweak. Before raising max with a draw, price the turn SPR you create: if a raise leaves you pot-committed on the turn with a non-nut draw, consider calling instead (Example 3)."))
 
 story.append(ex_banner("2", "Value sizing: pot bet vs half pot (nut advantage selects the size)", "BETTING", "INTERMEDIATE")); story.append(Spacer(1,3))
 story.append(ex_setup("Flop pot $100, you have top set / nut-advantage range. Estimates: bet $100 (pot) - folds 45%, equity when called 50%. Bet $50 - folds 30%, equity when called 65% (worse hands/draws continue)."))
@@ -446,13 +446,13 @@ story.append(ex_take("Pot bets only win when fold equity is high <i>and</i> your
 story.append(PageBreak())
 
 story.append(ex_banner("3", "Turn combo-draw call: unique outs, redraws, implied odds", "FACING", "INTERMEDIATE")); story.append(Spacer(1,3))
-story.append(ex_setup("Turn: board Qs-Js-8d-2c, pot $200, villain pot-bets $100. You hold Ts-9s: spade flush draw (9 outs) + straight outs K/7 (Ks overlaps the flush count). Unique improving outs = 9 spades + 3 non-spade Kings + 3 non-spade 7s = <b>15</b>. Hit one by the river 15/46 = 32.6% of the time, but flush/straights are not always nuts - assume you win 70% of hits: effective e = 23%. If you hit and win, villain pays an extra $75 net on the river."))
+story.append(ex_setup("Turn: board Qs-Js-8d-2c, pot $200, villain pot-bets $100. You hold As-Ks: spade flush draw (9 outs) + Broadway straight outs on T (Ts overlaps the flush count). Unique improving outs = 9 spades + 3 non-spade Tens = <b>12</b>. Hit one by the river 12/46 = 26.1% of the time; discount board-pair rivers that give villain a full house and assume effective e = 24%. If you hit and win, villain pays an extra $75 net on the river."))
 story.append(ex_calc(["Line", "Math", "EV approx"], [
- ["Raw price (need 25%)", ".23 x 400 - 100", "-$8 (fold on pot odds alone)"],
- ["+ implied/redraw value", "-8 + .23 x 75", "<b>+$9.3: call</b>"],
- ["Same draw, no redraw (flush only, e=19.5%)", ".195x400-100 + .195x75", "-$7.4: fold"],
+ ["Raw price (need 25%)", ".24 x 400 - 100", "-$4 (fold on pot odds alone)"],
+ ["+ implied/redraw value", "-4 + .24 x 75", "<b>+$14.0: call</b>"],
+ ["Flush draw only, no straight redraw (As-9s, e=17.6%)", ".176x400-100 + .176x75", "-$16.4: fold"],
 ], [180, 190, 153], RED)); story.append(Spacer(1,3))
-story.append(ex_take("Redraws and straight outs are not decoration: they move effective equity from 19.5% to 23% and flip the decision. Count <b>unique</b> outs (Ks counts once), then discount hits that lose to nut combos - that discounted number, not 32.6%, is what you price."))
+story.append(ex_take("Redraws are not decoration: they move effective equity from ~18% (flush only) to 24% and flip the decision. Count <b>unique</b> outs (Ts counts once - it is both flush and straight), then discount hits that lose to nut combos - that discounted number, not the raw 26.1% hit rate, is what you price."))
 
 story.append(ex_banner("4", "Facing a pot-sized raise (pot-limit pressure)", "FACING", "INTERMEDIATE")); story.append(Spacer(1,3))
 story.append(ex_setup("Flop pot $100. You bet $50, villain max-raises to $200 total. Pot is now $100 + $50 + $200 = $350, and you must call an extra $150 to continue. Your hand (pair + wrap, redraws on turn) has e = 35% vs his raising range; stacks are deep."))
@@ -465,12 +465,12 @@ story.append(ex_take("Pot-limit raises create prices that never appear in the or
 story.append(PageBreak())
 
 story.append(ex_banner("5", "Nut flush draw vs non-nut flush draw (same outs, different hand)", "FACING", "EXPERT")); story.append(Spacer(1,3))
-story.append(ex_setup("Turn board As-Qs-9d-Td, pot $200, villain pot-bets $100 (need 25%). Villain will pay an extra $150 net on the river when your flush lands and villain has a set/two-pair to pay with. Both versions have 9 flush outs by the river (9/46 = 19.6% hit) - but effective win equity differs by nut status/redraws."))
+story.append(ex_setup("Turn board Qs-7s-4d-2c, pot $200, villain pot-bets $100 (need 25%). Villain will pay an extra $150 net on the river when your flush lands and villain has a set/two-pair to pay with. Both versions below have exactly 9 flush outs (9/46 = 19.6% hit rate) and no straight outs - only nut status differs."))
 story.append(ex_calc(["Your hand", "Effective e (assumed, after discounts)", "EV = e x 400 - 100 + e x 150"], [
- ["Ks-Ts: <b>nut</b> flush draw (+ Broadway redraw on J outs)", "e = 20% (discounted for board-pair rivers)", ".2x400-100+.2x150 = <b>+$10: call</b>"],
- ["Js-Ts: <b>non-nut</b> flush draw (loses to Ks/As nut combos)", "e = 12% (nut-flush and full-house losses discounted)", ".12x400-100+.12x150 = <b>-$34: fold</b>"],
+ ["As-Ks: <b>nut</b> flush draw (AKQ97 flush)", "e = 19% (19.6% hit, small board-pair discount)", ".19x400-100+.19x150 = <b>+$4.5: call</b>"],
+ ["Ks-9s: <b>non-nut</b> flush draw (KQ97 flush, loses to As combos)", "e = 12% (nut-flush and full-house losses discounted)", ".12x400-100+.12x150 = <b>-$34: fold</b>"],
 ], [180, 170, 173], RED)); story.append(Spacer(1,3))
-story.append(ex_take("Outs are not equity. The Js-Ts hand hits a flush the same number of times and still loses $34 in expectation because a chunk of its 'outs' lose to the nut flush and board-pair full houses. In PLO, always ask: <i>when I hit, who holds the nuts?</i>"))
+story.append(ex_take("Outs are not equity. The Ks-9s hand hits a flush the same number of times and still loses $34 in expectation because a chunk of its 'outs' lose to the nut flush (any spade river gives an As-holder the nuts) and board-pair full houses. In PLO, always ask: <i>when I hit, who holds the nuts?</i>"))
 
 story.append(ex_banner("6", "Preflop pot-limit 3-bet sizing &amp; the decision it forces", "BETTING", "BEGINNER")); story.append(Spacer(1,3))
 story.append(ex_setup("100bb stacks. Blinds 0.5/1bb (pot before the open = 1.5bb), BTN opens to 2.5bb. You are BB with AK double-suited. What is your maximum 3-bet, and what SPR does a call create?"))
