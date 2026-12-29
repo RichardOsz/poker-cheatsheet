@@ -30,8 +30,11 @@ python3 -m http.server 8000
 
 - **Netlify Drop:** go to app.netlify.com/drop and drag the `training-app`
   folder onto the page. Done.
-- **GitHub Pages:** push this folder to a repo, then enable Pages
-  (Settings → Pages → Deploy from branch) pointing at the folder.
+- **GitHub Pages (this project):** the repo
+  `RichardOsz/poker-cheatsheet` is public with Pages served from the
+  `gh-pages` branch (contents of this folder). After editing files here,
+  update the site with:
+  `git subtree push --prefix=training-app origin gh-pages`
 - **Vercel / Cloudflare Pages:** import the repo, set the output/root
   directory to `training-app`, framework preset "Other" (no build command).
 
