@@ -22,6 +22,11 @@
   const BET_SIZES_BEG = [0.25, 1 / 3, 0.5, 1, 1.5];
   const POTS = [40, 60, 80, 100, 120, 150, 200, 240, 300];
   const POS = ["in position", "out of position", "on the button", "in the big blind"];
+  const SEATS = ["UTG", "HJ", "CO", "BTN", "SB", "BB"];
+  const SEAT_POS = { UTG: [17, 18], HJ: [50, 10], CO: [83, 18], BTN: [83, 80], SB: [50, 90], BB: [17, 80] };
+  function mkTable(hero, villain, heroLabel, villainLabel, center) {
+    return { hero, villain, heroLabel: heroLabel || "Hero", villainLabel: villainLabel || "Villain", center: center || (hero + " vs " + villain) };
+  }
 
   // difficulty: 0 beginner, 1 intermediate, 2 expert
   const LEVELS = ["Beginner", "Intermediate", "Expert"];
@@ -89,15 +94,23 @@
       const ev = fe * pot + (1 - fe) * (e * (pot + 2 * bet) - bet);
       if (Math.abs(ev) < marginEV(diff, pot)) continue;
       const pureEv = fe * pot - (1 - fe) * bet;
-      return choiceQ({
+      const pair = pick([
+        { h: "BTN", v: "BB", phrase: "on the button vs the big blind (you are in position)" },
+        { h: "CO", v: "BB", phrase: "in the cutoff vs the big blind (in position)" },
+        { h: "SB", v: "BB", phrase: "in the small blind vs the big blind (out of position)" },
+        { h: "BB", v: "BTN", phrase: "in the big blind vs the button raiser (out of position)" },
+      ]);
+      const q = choiceQ({
         topic: "betting", topicLabel: "Betting", title: "Semi-bluff the draw?", diff,
-        scenario: `Pot ${money(pot)} on the flop, ${pick(POS)}. You bet ${money(bet)} (${sizePct}% pot) with a strong draw: effective equity if called e = ${Math.round(e * 100)}% (after discounting dirty outs / future costs). Estimate ${Math.round(fe * 100)}% folds.`,
+        scenario: `Pot ${money(pot)} on the flop, you are ${pair.phrase}. You bet ${money(bet)} (${sizePct}% pot) with a strong draw: effective equity if called e = ${Math.round(e * 100)}% (after discounting dirty outs / future costs). Estimate ${Math.round(fe * 100)}% folds.`,
         options: ACT_BET, correctId: ev > 0 ? "bet" : "check",
         explanation: [`Pure-bluff EV at this fold rate would be ${money(pureEv)} (break-even FE = ${(bet / (pot + bet) * 100).toFixed(1)}%).`,
           `With equity: EV = FE x P + (1-FE) x [e x (P+2B) - B] = ${fe.toFixed(2)} x ${pot} + ${(1 - fe).toFixed(2)} x (${e.toFixed(2)} x ${pot + 2 * bet} - ${bet}) = ${money(ev)}.`,
           `The equity leg is why a draw can bet profitably below pure-bluff break-even FE.`],
         formula: "EV(semi-bluff) = FE x P + (1-FE) x [e x (P+2B) - B]",
       });
+      q.table = mkTable(pair.h, pair.v, "Hero", "Villain", pair.h + " vs " + pair.v);
+      return q;
     }
     return genSemiBluff(diff);
   }
@@ -150,14 +163,22 @@
           formula: "EV(call) = e x (P + 2B) - B   |   call if e > B/(P+2B)",
         });
       }
-      return choiceQ({
+      const pair = pick([
+        { h: "BB", v: "BTN", phrase: "in the big blind facing a button open" },
+        { h: "SB", v: "CO", phrase: "in the small blind facing a cutoff open" },
+        { h: "BTN", v: "BB", phrase: "on the button facing a big-blind lead" },
+        { h: "CO", v: "BB", phrase: "in the cutoff facing a big-blind lead" },
+      ]);
+      const q = choiceQ({
         topic: "facing", topicLabel: "Facing a bet", title: "Call or fold?", diff,
-        scenario: `Pot ${money(pot)}, ${pick(POS)}, facing a ${money(bet)} bet (${sizePct}% pot). No meaningful future bets expected (river-like). Your equity vs his betting range: ${Math.round(e * 100)}%.`,
+        scenario: `Pot ${money(pot)}, you are ${pair.phrase}, facing a ${money(bet)} bet (${sizePct}% pot). No meaningful future bets expected (river-like). Your equity vs his betting range: ${Math.round(e * 100)}%.`,
         options: ACT_CALL, correctId: ev > 0 ? "call" : "fold",
         explanation: [`Needed equity = B/(P+2B) = ${bet}/${pot + 2 * bet} = ${need.toFixed(1)}% (you have ${Math.round(e * 100)}%).`,
           `EV(call) = ${e.toFixed(2)} x ${pot + 2 * bet} - ${bet} = ${money(ev)}.`],
         formula: "EV(call) = e x (P + 2B) - B",
       });
+      q.table = mkTable(pair.h, pair.v, "Hero", "Villain", pair.h + " vs " + pair.v);
+      return q;
     }
     return genPotOddsCall(diff);
   }
@@ -304,12 +325,17 @@
       { id: "caller", label: "Caller / defender" },
       { id: "mixed", label: "Mixed - depends on specific combos" },
     ];
-    function mk(correctId, scenario, why) {
-      return choiceQ({
+    const ctxHero = ctx.startsWith("Button") ? "BTN" : ctx.split(" ")[0];
+    const ctxVillain = ctx.includes("SB called") ? "SB" : "BB";
+    const ctxTable = mkTable(ctxHero, ctxVillain, "Preflop raiser", "Caller", ctxHero + " raised · " + ctxVillain + " called");
+    function mk(correctId, scenario, why, table) {
+      const q = choiceQ({
         topic: "board", topicLabel: "Board anatomy", title: "Board anatomy", diff,
         scenario, options: opts3, correctId,
         explanation: [why], formula: "Range advantage = more equity overall  |  Nut advantage = more of the strongest combos",
       });
+      q.table = table || ctxTable;
+      return q;
     }
     if (kind === "dryHigh") {
       const hi = randInt(11, 12); // Q/K
@@ -357,14 +383,16 @@
     const sub = pick(["aceTurn", "brickTurn", "straightTurn"]);
     if (sub === "aceTurn") {
       return mk("raiser", `Flop K-7-2 rainbow, turn A (overcard). You were the preflop raiser and c-bet the flop; BB called. Who gained most on the turn?`,
-        "The ace turn spikes the raiser's range (AA/AK/AQ combos the caller rarely has) - a barrel card (spot #8). His pairs without an ace lose relative value.");
+        "The ace turn spikes the raiser's range (AA/AK/AQ combos the caller rarely has) - a barrel card (spot #8). His pairs without an ace lose relative value.",
+        mkTable("BTN", "BB", "Preflop raiser", "Caller", "BTN raised · BB called"));
     }
     if (sub === "straightTurn") {
       return mk("caller", `Flop 9-8-2, turn 7 (completes straights using T/J). ${ctx}; defender calls preflop with suited connectors. Who gained most on the turn?`,
         "Straight-completing turns favour the side with connectors in range - typically the BB caller who defends suited connectors/gappers. Second-nut straights and overpairs freeze.");
     }
     return mk("raiser", `Flop K-7-2 rainbow, turn 3 (brick: low, disconnected, completes nothing). You c-bet as raiser, BB called. Who gained on the turn?`,
-      "Nobody improved - draws miss and the caller's range stays capped, so the previous bettor/range leader gains relative fold equity. A barrel/probe card (spots #5/#8), if your sizing needs only modest folds.");
+      "Nobody improved - draws miss and the caller's range stays capped, so the previous bettor/range leader gains relative fold equity. A barrel/probe card (spots #5/#8), if your sizing needs only modest folds.",
+      mkTable("BTN", "BB", "Preflop raiser", "Caller", "BTN raised · BB called"));
   }
 
   // ---------- AUTO-PROFIT spots ----------
@@ -372,37 +400,43 @@
     const spots = [
       {
         street: "Flop / checked-to spots", correct: "Bet 25-33% pot with (near) your whole range",
-        scenario: (pot) => `Flop, pot ${money(pot)}. Preflop raiser checked to ${pick(POS)}; opponent (BB) checks again on a dry high board that favours your range. His likely holdings: weak pairs, ace-high, missed draws.`,
+        table: mkTable("BTN", "BB", "Hero · PFR", "Villain · BB"),
+        scenario: (pot) => `Flop, pot ${money(pot)}. Preflop raiser (you, on the button) checked to the big blind; opponent (BB) checks again on a dry high board that favours your range. His likely holdings: weak pairs, ace-high, missed draws.`,
         why: "Spot #1: small bet needs only 20-25% folds; a capped checking range folds far more. Even your weakest bluff profits.",
       },
       {
         street: "River", correct: "Lead a small river bet (25-33% pot) instead of checking",
+        table: mkTable("BTN", "BB", "Hero", "Villain · BB"),
         scenario: (pot) => `River, pot ${money(pot)}, checked to you twice. Your medium pair beats his bluffs but cannot call a big bet if you check and he bets.`,
         why: "Spot #2: seizing the small-bet FE math denies him a big bluff and flips a likely check-fold into a small bet.",
       },
       {
         street: "Flop", correct: "Range c-bet 25-33% pot with (near) 100% of your range",
-        scenario: (pot) => `Flop ${pick(["A-9-3 rainbow", "K-7-2 rainbow", "Q-8-4 dry"])} , pot ${money(pot)}. You raised preflop ${pick(POS)}; BB called. Board smashes your opening range (range + nut advantage).`,
+        scenario: (pot) => `Flop ${pick(["A-9-3 rainbow", "K-7-2 rainbow", "Q-8-4 dry"])} , pot ${money(pot)}. You raised preflop; BB called. Board smashes your opening range (range + nut advantage).`,
         why: "Spot #3: at 33% pot he can fold at most 25% (MDF) before bluffs auto-profit, yet his calling range folds far more than that here.",
       },
       {
         street: "River", correct: "Overbet 125-200% pot (polar: nuts + blocker bluffs only)",
-        scenario: (pot) => `River brick, pot ${money(pot)}. Opponent check-called flop and turn with a capped range (weak pairs / missed draws). You hold the nuts or a blocker-rich bluff; nothing in between.`,
+        table: mkTable("BTN", "BB", "Hero", "Villain · BB"),
+        scenario: (pot) => `River brick, pot ${money(pot)}. Opponent (BB) check-called flop and turn with a capped range (weak pairs / missed draws). You hold the nuts or a blocker-rich bluff; nothing in between.`,
         why: "Spot #4: at 150% pot he needs 37.5% equity to call - his bluff-catchers rarely have it vs your polar range, so he over-folds.",
       },
       {
         street: "Turn", correct: "Probe bet 33-50% pot (value + semi-bluffs)",
-        scenario: (pot) => `Turn brick, pot ${money(pot)}. Opponent c-bet small on the flop, turn changed nothing for his range and helps your checking range.`,
+        table: mkTable("BB", "BTN", "Hero · BB", "Villain · BTN"),
+        scenario: (pot) => `Turn brick, pot ${money(pot)}. Opponent (BTN) c-bet small on the flop, turn changed nothing for his range and helps your checking range.`,
         why: "Spot #5: his range is capped and he faces a fresh FE decision; you need only 25-33% folds at these sizes.",
       },
       {
         street: "Any street facing a bet (best on flop vs small c-bets)", correct: "Defend wide: call with pairs/draws/backdoors, raise strong draws & value",
-        scenario: (pot) => `Pot ${money(pot)}, opponent bets only 25% pot (${money(pot * 0.25)}). You hold a weak pair / ace with backdoors (approx 30% equity vs his betting range).`,
+        table: mkTable("BB", "BTN", "Hero · BB", "Villain · BTN"),
+        scenario: (pot) => `Pot ${money(pot)}, opponent (BTN) bets only 25% pot (${money(pot * 0.25)}). You hold a weak pair / ace with backdoors (approx 30% equity vs his betting range).`,
         why: "Spot #6: at this price you need only 16.7% equity and MDF says defend 80% - auto-folding donates auto-profit bluffs.",
       },
     ];
     const sp = pick(spots);
     const pot = pick(POTS);
+    const spTable = sp.table || mkTable(pick(["BTN", "CO", "HJ", "UTG"]), "BB", "Hero · PFR", "Villain · BB");
     const wrongs = [
       "Bet pot (100%) with your whole range",
       "Overbet 200% pot with everything",
@@ -414,7 +448,7 @@
     return {
       topic: "autoprofit", topicLabel: "Auto-profit spots", title: "Auto-profit spot?", level: LEVELS[diff],
       scenario: `Street: ${sp.street}.\n` + sp.scenario(pot), type: "choice", options,
-      correctId: "ok", explanation: [sp.why], formula: "Auto-profit: opponent must fold/continue beyond break-even (p.1 master table)",
+      correctId: "ok", table: spTable, explanation: [sp.why], formula: "Auto-profit: opponent must fold/continue beyond break-even (p.1 master table)",
       _correctLabel: sp.correct,
     };
   }
@@ -489,6 +523,10 @@
     const gen = pick(TOPIC_GENERATORS[topic]);
     const q = gen(diff);
     q.topicLabel = TOPIC_LABELS[q.topic] || q.topicLabel;
+    if (!q.table) {
+      const fb = { betting: ["BTN", "BB"], facing: ["BB", "BTN"], breakeven: ["CO", "BB"], board: ["BTN", "BB"], autoprofit: ["BTN", "BB"], mda: ["BTN", "BB"] }[q.topic] || ["BTN", "BB"];
+      q.table = mkTable(fb[0], fb[1], "Hero", "Villain");
+    }
     return q;
   }
 
@@ -496,7 +534,7 @@
     return Math.abs(value - q.answer) <= q.tolerance;
   }
 
-  const api = { createQuestion, TOPIC_GENERATORS, LEVELS };
+  const api = { createQuestion, TOPIC_GENERATORS, LEVELS, SEATS, SEAT_POS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.PokerTrainer = api;
 
@@ -532,11 +570,31 @@
       session.answeredFlag = false;
       renderQuestion();
     }
+    function renderTable(q) {
+      const wrap = $("pokerTable"); if (!wrap) return;
+      wrap.innerHTML = "";
+      if (!q.table) { wrap.classList.add("hidden"); return; }
+      wrap.classList.remove("hidden");
+      const felt = document.createElement("div"); felt.className = "felt";
+      const center = document.createElement("div"); center.className = "tableCenter"; center.textContent = q.table.center || (q.table.hero + " vs " + q.table.villain);
+      felt.appendChild(center);
+      SEATS.forEach((pos) => {
+        const seat = document.createElement("div");
+        const isHero = pos === q.table.hero, isVillain = pos === q.table.villain;
+        seat.className = "seat" + (isHero ? " hero" : isVillain ? " villain" : " dim");
+        seat.style.left = SEAT_POS[pos][0] + "%"; seat.style.top = SEAT_POS[pos][1] + "%";
+        const b = document.createElement("b"); b.textContent = pos; seat.appendChild(b);
+        if (isHero || isVillain) { const s = document.createElement("small"); s.textContent = isHero ? q.table.heroLabel : q.table.villainLabel; seat.appendChild(s); }
+        felt.appendChild(seat);
+      });
+      wrap.appendChild(felt);
+    }
     function renderQuestion() {
       const q = session.q;
       $("qTopic").textContent = `${q.topicLabel} · ${q.level}`;
       $("qTitle").textContent = q.title;
       $("qScenario").textContent = q.scenario;
+      renderTable(q);
       $("feedback").classList.add("hidden");
       $("nextBtn").classList.add("hidden");
       $("nextBtn").textContent = isEnd() ? "Finish session" : "Next question";
