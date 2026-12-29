@@ -505,6 +505,118 @@
     return genMDA(diff);
   }
 
+
+  // ---------- GG RUSH & CASH (NL5/NL10, 100bb) ----------
+  function ggDeduct(finalPotBB) { return Math.min(0.05 * finalPotBB, 3) + (finalPotBB >= 30 ? 0.5 : 0); }
+  const GG_STAKES = [{ label: "NL5 ($0.02/$0.05)", bb: 0.05 }, { label: "NL10 ($0.05/$0.10)", bb: 0.10 }];
+  const ggMoney = (bbAmt, stakeBb) => "$" + (bbAmt * stakeBb).toFixed(2);
+  const POS5 = ["UTG", "HJ", "CO", "BTN", "SB"];
+
+  function genGGPostflop(diff) {
+    for (let k = 0; k < 400; k++) {
+      const stake = pick(GG_STAKES);
+      const potBB = pick([15, 20, 25, 30, 40, 50, 60, 80, 100, 120]);
+      const size = pick(diff === 0 ? BET_SIZES_BEG : BET_SIZES);
+      const betBB = Math.max(1, Math.round(potBB * size * 2) / 2);
+      const isBluff = chance(0.5);
+      const frac = pctToFrac(rand(8, 85), diff);
+      let evBB, rawBB, dedBB, finalBB, correctId, options, scenario;
+      if (isBluff) {
+        finalBB = potBB + betBB; dedBB = ggDeduct(finalBB);
+        evBB = frac * (potBB - dedBB) - (1 - frac) * betBB;
+        rawBB = frac * potBB - (1 - frac) * betBB;
+        if (Math.abs(evBB) < [1.2, 0.8, 0.5][diff]) continue;
+        options = ACT_BET; correctId = evBB > 0 ? "bet" : "check";
+        scenario = `${stake.label} Rush & Cash, 100bb stacks. You are on the BTN. Pot ${ggMoney(potBB, stake.bb)} (${potBB}bb), pure-bluff bet ${ggMoney(betBB, stake.bb)} (${betBB}bb, no equity). Estimate villain (BB) folds ${Math.round(frac * 100)}%.\nGG rake: 5% capped at 3bb, plus 0.5bb Cash Drop fee if the final pot is 30bb+.`;
+      } else {
+        finalBB = potBB + 2 * betBB; dedBB = ggDeduct(finalBB);
+        evBB = frac * ((potBB + betBB) - dedBB) - (1 - frac) * betBB;
+        rawBB = frac * (potBB + 2 * betBB) - betBB;
+        if (Math.abs(evBB) < [1.2, 0.8, 0.5][diff]) continue;
+        options = ACT_CALL; correctId = evBB > 0 ? "call" : "fold";
+        scenario = `${stake.label} Rush & Cash, 100bb stacks. You are in the BB. Pot ${ggMoney(potBB, stake.bb)} (${potBB}bb), facing a ${ggMoney(betBB, stake.bb)} bet (${betBB}bb). Your equity vs his betting range: ${Math.round(frac * 100)}% (river-like, no future action).\nGG rake: 5% capped at 3bb, plus 0.5bb Cash Drop fee if the final pot is 30bb+.`;
+      }
+      const q = choiceQ({
+        topic: "ggrush", topicLabel: "GG Rush NL5/10", title: isBluff ? "GG Rush: bluff after rake?" : "GG Rush: call after rake?", diff,
+        scenario, options, correctId,
+        explanation: [
+          `Rake-free EV would be ${rawBB.toFixed(1)}bb.`,
+          `Final pot ${finalBB}bb: GG deducts ${dedBB.toFixed(2)}bb (5% capped at 3bb${finalBB >= 30 ? " + 0.5bb Cash Drop fee (pot 30bb+)" : ""}).`,
+          `Rake-adjusted EV = ${evBB.toFixed(1)}bb (${ggMoney(evBB, stake.bb)} at ${stake.label.split(" ")[0]}). ${evBB > 0 ? "Still profitable after rake." : "Rake/fee kills it - the rake-free answer flips or fails."}`,
+        ],
+        formula: "GG Rush: rake = min(5% pot, 3bb) + 0.5bb fee if pot >= 30bb",
+      });
+      q.table = isBluff ? mkTable("BTN", "BB", "Hero", "Villain · BB") : mkTable("BB", "BTN", "Hero · BB", "Villain · BTN");
+      return q;
+    }
+    return genGGPostflop(diff);
+  }
+
+  const RFI_TEMPLATES = [
+    { hand: "AA", min: 0 }, { hand: "KK", min: 0 }, { hand: "QQ", min: 0 }, { hand: "JJ", min: 0 }, { hand: "TT", min: 0 }, { hand: "99", min: 0 },
+    { hand: "AKs", min: 0 }, { hand: "AKo", min: 0 }, { hand: "AQs", min: 0 }, { hand: "AQo", min: 0 }, { hand: "AJs", min: 0 }, { hand: "KQs", min: 0 }, { hand: "A4s", min: 0 },
+    { hand: "88", min: 1 }, { hand: "77", min: 1 }, { hand: "ATs", min: 1 }, { hand: "KJs", min: 1 }, { hand: "QJs", min: 1 }, { hand: "JTs", min: 1 }, { hand: "98s", min: 1 },
+    { hand: "ATo", min: 2 }, { hand: "KTo", min: 2 }, { hand: "QTo", min: 2 }, { hand: "K9s", min: 2 }, { hand: "Q9s", min: 2 }, { hand: "J9s", min: 2 }, { hand: "T9s", min: 2 },
+    { hand: "87s", min: 2 }, { hand: "76s", min: 2 }, { hand: "65s", min: 2 }, { hand: "55", min: 2 }, { hand: "22", min: 2 },
+    { hand: "A9o", min: 3 }, { hand: "K9o", min: 3 }, { hand: "Q9o", min: 3 }, { hand: "J9o", min: 3 }, { hand: "54s", min: 3 },
+    { hand: "72o", min: 99 },
+  ];
+  function genGGRFI(diff) {
+    const stake = pick(GG_STAKES);
+    const tpl = pick(RFI_TEMPLATES);
+    const posIdx = randInt(0, 4);
+    const pos = POS5[posIdx];
+    const raise = posIdx >= tpl.min;
+    const q = choiceQ({
+      topic: "ggrush", topicLabel: "GG Rush NL5/10", title: "GG Rush RFI", diff,
+      scenario: `${stake.label} Rush & Cash, 100bb. Action folds to you ${pos === "SB" ? "in the small blind (BB still to act)" : "in " + pos}. You hold ${tpl.hand}. Open-fold decision (open to 2.5bb).`,
+      options: [{ id: "raise", label: "Raise (open)" }, { id: "fold", label: "Fold" }],
+      correctId: raise ? "raise" : "fold",
+      explanation: [tpl.min === 99 ? `${tpl.hand} is never an RFI at NL5/NL10.` :
+        raise ? `Per the addendum RFI table, ${tpl.hand} opens from ${POS5[tpl.min]} onward - you are ${pos}, so raise.` :
+        `Per the addendum RFI table, ${tpl.hand} only opens from ${POS5[tpl.min]} onward - from ${pos} it is a fold at these stakes.`],
+      formula: "RFI ranges pp.14-15 (6-max, 100bb, anonymous Rush pool)",
+    });
+    q.table = mkTable(pos, "BB", "Hero · " + pos, "Villain · BB");
+    return q;
+  }
+
+  const TB_SPOTS = [
+    { hand: "AA", hero: "BB", vil: "BTN", ok: "3bet", why: "Premium vs a wide BTN open: 3-bet to ~11bb OOP. Fold to a 4-bet jam only if the pool 4-bets wider than expected." },
+    { hand: "AKo", hero: "BB", vil: "UTG", ok: "3bet", why: "AK is a 3-bet vs every position in the addendum table, even a tight UTG range." },
+    { hand: "AQs", hero: "BB", vil: "HJ", ok: "3bet", why: "AQ+ 3-bets vs HJ. Call only if you expect frequent 4-bets (rare at NL5/NL10)." },
+    { hand: "TT", hero: "BTN", vil: "CO", ok: "3bet", why: "TT+ 3-bets vs CO, and you are in position - prefer 3-betting to playing a caller-sized pot OOP-style." },
+    { hand: "JJ", hero: "BB", vil: "UTG", ok: "call", why: "JJ vs UTG out of position: call and play flop, do not bloat a pot vs the tightest range. Fold to a big 3-bet/4-bet." },
+    { hand: "99", hero: "BB", vil: "BTN", ok: "call", why: "99 vs BTN from the BB: call for set value at 100bb, fold to a 3-bet sized raise." },
+    { hand: "22", hero: "BB", vil: "CO", ok: "call", why: "Small pair from BB vs CO: set-mining call is fine at 100bb; fold to any 3-bet." },
+    { hand: "QJs", hero: "BTN", vil: "CO", ok: "call", why: "Suited broadway in position vs CO: call and play postflop in position rather than 3-bet bluffing an anonymous field." },
+    { hand: "A5s", hero: "BB", vil: "BTN", ok: "3bet", why: "Wheel-ace blocker bluff: 3-bet selectively vs BTN steals (expert line). Remember GG rakes 3-bet pots even preflop." },
+    { hand: "87s", hero: "CO", vil: "UTG", ok: "fold", why: "Suited connector vs tight UTG: no implied-odds justification at micros - fold." },
+    { hand: "KQo", hero: "BB", vil: "HJ", ok: "fold", why: "KQo out of position vs HJ is dominated too often at NL5/NL10 - fold beats a speculative call." },
+    { hand: "AKs", hero: "SB", vil: "BTN", ok: "3bet", why: "Premium in SB vs a BTN steal: 3-bet to ~11bb and get it in vs 4-bets from the pool." },
+  ];
+  function genGG3Bet(diff) {
+    const stake = pick(GG_STAKES);
+    const sp = pick(TB_SPOTS);
+    const q = choiceQ({
+      topic: "ggrush", topicLabel: "GG Rush NL5/10", title: "GG Rush: facing an RFI", diff,
+      scenario: `${stake.label} Rush & Cash, 100bb. Villain (${sp.vil}) opens to 2.5bb. You are ${sp.hero} holding ${sp.hand}.`,
+      options: [{ id: "3bet", label: "3-bet" }, { id: "call", label: "Call" }, { id: "fold", label: "Fold" }],
+      correctId: sp.ok,
+      explanation: [sp.why],
+      formula: "3-bet/call/fold ranges p.15 - GG also rakes 3-bet pots that end preflop",
+    });
+    q.table = mkTable(sp.hero, sp.vil, "Hero · " + sp.hero, "Villain · " + sp.vil);
+    return q;
+  }
+
+  function genGGRush(diff) {
+    const r = Math.random();
+    if (r < 0.55) return genGGPostflop(diff);
+    if (r < 0.78) return genGGRFI(diff);
+    return genGG3Bet(diff);
+  }
+
   // ---------- dispatcher ----------
   const TOPIC_GENERATORS = {
     betting: [genPureBluff, genSemiBluff, genValueSizing],
@@ -513,8 +625,9 @@
     board: [genBoard],
     autoprofit: [genAutoProfit],
     mda: [genMDA],
+    ggrush: [genGGRush],
   };
-  const TOPIC_LABELS = { betting: "Betting", facing: "Facing a bet", breakeven: "Quick formulas", board: "Board anatomy", autoprofit: "Auto-profit spots", mda: "MDA micros <25NL" };
+  const TOPIC_LABELS = { betting: "Betting", facing: "Facing a bet", breakeven: "Quick formulas", board: "Board anatomy", autoprofit: "Auto-profit spots", mda: "MDA micros <25NL", ggrush: "GG Rush NL5/10" };
 
   function createQuestion(settings) {
     const topics = (settings.topics || []).filter((t) => TOPIC_GENERATORS[t]);
@@ -524,7 +637,7 @@
     const q = gen(diff);
     q.topicLabel = TOPIC_LABELS[q.topic] || q.topicLabel;
     if (!q.table) {
-      const fb = { betting: ["BTN", "BB"], facing: ["BB", "BTN"], breakeven: ["CO", "BB"], board: ["BTN", "BB"], autoprofit: ["BTN", "BB"], mda: ["BTN", "BB"] }[q.topic] || ["BTN", "BB"];
+      const fb = { betting: ["BTN", "BB"], facing: ["BB", "BTN"], breakeven: ["CO", "BB"], board: ["BTN", "BB"], autoprofit: ["BTN", "BB"], mda: ["BTN", "BB"], ggrush: ["BTN", "BB"] }[q.topic] || ["BTN", "BB"];
       q.table = mkTable(fb[0], fb[1], "Hero", "Villain");
     }
     return q;
