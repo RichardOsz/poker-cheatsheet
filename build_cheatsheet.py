@@ -109,7 +109,7 @@ def footer(canvas, doc):
     canvas.setFont("Helvetica", 7)
     canvas.setFillColor(GREY_T)
     canvas.drawString(36, 28, "Hold'em Poker Math Cheatsheet  |  Examples pp.9-12 | GG Rush addendum  |  Check your site's rake structure")
-    canvas.drawRightString(W-36, 28, f"{doc.page} / 15")
+    canvas.drawRightString(W-36, 28, f"{doc.page} / 17")
     canvas.setStrokeColor(GREY_M); canvas.setLineWidth(0.6)
     canvas.line(36, 38, W-36, 38)
     canvas.restoreState()
@@ -742,43 +742,81 @@ for b in [
     story.append(P(f"<font color='#0F766E'><b>-</b></font>&nbsp;&nbsp;{b}", "body"))
 
 story.append(PageBreak())
-story.append(P("Preflop ranges - RFI (6-max, 100bb, Rush &amp; Cash NL5/NL10)", "h1"))
-story.append(P("Anonymous micro pool defaults: value-heavy, exploit limpers, fold to 3-bets more than solver charts suggest. Frequencies are approximate combo percentages. Shorthand: <b>77+</b> = 77..AA, <b>A2s+</b> = A2s..AKs (suited aces), <b>AK</b> = AKs+AKo, <b>98s+</b> = 98s, T9s, JTs... Open sizes: <b>2.5bb</b> (2.2bb on BTN/SB is fine), 3-bet to ~9bb IP / ~11bb OOP vs a 2.5bb open. <b>Do not open-limp</b> (except rare completed-pot SB/BB spots).", "body"))
-rfidata = [
- [P("Position", "head"), P("RFI target", "head"), P("Raise hands (recommended)", "headl"), P("Micro-pool note", "headl")],
- [C("<b>UTG</b>","cellbc"), C("12-14%"), C("<b>99+, AK, AQ, AJs, A2s+, KQs</b>"), C("Tightest seat. Fold 88-/ATs/KJs/JTs preflop - they are HJ/CO raises, not UTG raises, vs this pool.", "cell")],
- [C("<b>HJ</b>","cellbc"), C("16-19%"), C("<b>77+, ATs+, A2s+, AK, AQ, KQs, KJs, QJs, JTs, 98s</b>"), C("Add 77/88 and suited broadway/connectors. Still fold A9o/KTo.", "cell")],
- [C("<b>CO</b>","cellbc"), C("24-29%"), C("<b>22+, A9s+, A2s+, ATs+, AK/AQ/ATo, K9s+, Q9s+, J9s+, T9s, 98s, 87s, 76s, 65s, KTo, QTo</b>"), C("First seat where small pairs and 65s-87s become raises (100bb set-mining/implied odds are real).", "cell")],
- [C("<b>BTN</b>","cellbc"), C("40-46%"), C("<b>22+, A2s+, A8o+, K7s+, K9o+, Q9s+, Q9o, J8s+, J9o, T8s+, T9o, 98s-54s suited connectors</b>"), C("Steal wide vs blinds - unraked if everyone folds. Fold junk offsuit (72o, K2o, Q4o...) even here.", "cell")],
- [C("<b>SB</b>","cellbc"), C("32-38% raise"), C("<b>22+, A2s+, A8o+, K9s+, KJo+, Q9s+, QTo+, J9s+, T9s, 98s, 76s, 65s</b>"), C("Raise/fold simplification: open-raise, then fold to a BB 3-bet with almost everything except QQ+, AK, AQs. No limp.", "cell")],
- [C("<b>BB</b>","cellbc"), C("-"), C("No RFI (defending seat - see next page)"), C("You already invested 1bb. Defend wide vs late opens, tight vs early opens.", "cell")],
+story.append(P("Preflop playbook - RFI by seat (6-max, 100bb, GG Rush NL5/NL10)", "h1"))
+story.append(P("This playbook replaces judgement calls with rules: <b>if a hand is not listed for your exact spot, fold it.</b> No exceptions and no opponent-dependent adjustments - the Rush pool is anonymous, so play the table as written against everyone. Sizes: open <b>2.5bb</b> (2.2bb allowed on BTN/SB), 3-bet <b>9bb in position / 11bb out of position</b> vs a 2.5bb open, 4-bet <b>22-25bb</b> (jam if effective stacks &lt;60bb). Shorthand: <b>77+</b> = 77..AA; <b>AK</b> = AKs+AKo; <b>AQ+</b> = AQs/AQo and above; <b>A2s+</b> = A2s..AKs; <b>K9s+</b> = K9s..KQs; <b>98s+</b> = 98s, T9s, JTs, QJs, KQs... Percentages are approximate combo shares.", "body"))
+rfidata2 = [
+ [P("Folded to hero", "head"), P("RFI %", "head"), P("Raise (open) with exactly these hands - fold everything else", "headl")],
+ [C("<b>UTG</b>","cellbc"), C("12-14%"), C("<b>99+, AK, AQ, AJs, A2s-AKs (all suited aces), KQs</b>")],
+ [C("<b>HJ</b>","cellbc"), C("16-19%"), C("<b>77+, ATs+, A2s-AKs, AK, AQ, KQs, KJs, QJs, JTs, 98s</b>")],
+ [C("<b>CO</b>","cellbc"), C("24-29%"), C("<b>22+, A2s-AKs, ATo+, K9s+, KTo+, Q9s+, QTo, J9s+, T9s, 98s, 87s, 76s, 65s</b>")],
+ [C("<b>BTN</b>","cellbc"), C("40-46%"), C("<b>22+, A2s-AKs, A8o+, K7s+, K9o+, Q9s+, Q9o, J8s+, J9o, T8s+, T9o, 98s, 87s, 76s, 65s, 54s</b>")],
+ [C("<b>SB</b>","cellbc"), C("32-38%"), C("<b>22+, A2s-AKs, A8o+, K9s+, KJo+, Q9s+, QTo+, J9s+, T9s, 98s, 76s, 65s</b> &nbsp;then fold to a BB 3-bet with everything except the facing-3bet continue list on the facing-3bet table")],
+ [C("<b>BB</b>","cellbc"), C("-"), C("No RFI. Use the vs-RFI matrix below (you already have 1bb in the pot).")],
 ]
-story.append(styled_table(rfidata, [62, 78, 205, 178], NAVY))
-story.append(callout("<b>Exploiting limpers (very common at NL5/NL10):</b> isolate to <b>4.5-5bb</b> with roughly your CO/BTN raise range plus any pair and suited ace - limpers cap their range and over-fold postflop. Flat-call limpers only with pairs/suited connectors in position. Never limp behind yourself to 'keep it cheap': you surrender the rake-free steal and play guessing-game pots."))
-story.append(P("Adjusting RFI after one cheap look at the pool: if the table/pool folds to raises at a station-free rate, widen BTN/CO steals first (steals are unraked). If 3-bets are frequent and you are opening into them, tighten UTG/HJ and fold speculative CO opens (65s, small pairs) that cannot continue.", "body"))
+story.append(styled_table(rfidata2, [95, 62, 366], NAVY))
+story.append(callout("<b>Hard rules (no judgement calls):</b> &nbsp;1) Never open-limp. &nbsp;2) Unlisted hand = fold. &nbsp;3) If a caller sits between the raiser and you, do not use the heads-up matrix row - use the open+caller rules on the last preflop page. &nbsp;4) 100bb means small pairs are in the call lists exactly where written - do not set-mine with a pair listed as a fold."))
 
 story.append(PageBreak())
-story.append(P("Preflop ranges - 3-bet, calls, blind defence (100bb)", "h1"))
-story.append(P("vs a 2.5bb RFI. '3-bet' sizes: ~9bb when you are in position on the raiser, ~11bb out of position. Remember a 3-bet pot that ends preflop is raked on GG.", "body"))
-tdata = [
- [P("Raiser", "head"), P("3-bet (value)", "headl"), P("Call (mostly IP / premium OOP)", "headl"), P("Fold", "headl")],
- [C("<b>UTG</b>","cellbc"), C("<b>QQ+, AK</b> (approx 3%)"), C("JJ, TT, 99, AQs (call IP; JJ/AQs ok OOP)"), C("AQo OOP, 88-, suited connectors, KQs - fold vs this tight range at micros", "cell")],
- [C("<b>HJ</b>","cellbc"), C("<b>TT+, AQ+, AK</b>"), C("99-77, AJs, KQs, A2s+ (IP)"), C("ATo, KJo, QJo, suited gappers (65s-) OOP", "cell")],
- [C("<b>CO</b>","cellbc"), C("<b>99+, ATs+, AQo+, AK, KQs</b>; A5s-A2s bluffs IP only"), C("88-22, A9s-A2s, KJs, QJs, JTs, 98s, 76s"), C("Dominated offsuit broadway (KTo, QTo) OOP; weak suited kings OOP", "cell")],
- [C("<b>BTN</b>","cellbc"), C("<b>88+, A8s+, ATo+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s-</b>; A5s-A2s blocker bluffs selectively (approx 10-13% total)"), C("77-22, A2s-A7s (OOP call less), K7s-K9s, Q8s-Q9s, suited connectors 87s-54s IP"), C("Trash offsuit, weak aces without backdoors OOP vs a wide BTN open you cannot realise equity with", "cell")],
- [C("<b>SB</b> (hero BB)","cellbc"), C("<b>Wide: 22+, A2s+, A8o+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s, 87s</b> (approx 18-22%)"), C("Remaining broadway/suited hands with playability"), C("Junk that free-plays badly: 72o, K2o-Q4o type trash - check and realise", "cell")],
+story.append(P("Preflop playbook - vs RFI matrix (hero vs raiser, exactly as written)", "h1"))
+story.append(P("Raiser opened to 2.5bb, no other callers. <b>3-bet</b> = raise to 9bb IP / 11bb OOP. <b>Call</b> = call the 2.5bb. <b>Fold = every hand not listed in the 3-bet or Call column.</b> Later seat = in position on the raiser.", "body"))
+mx = [
+ [P("Hero vs Raiser", "head"), P("3-bet", "headl"), P("Call", "headl"), P("Fold (everything else)", "headl")],
+ [C("<b>HJ vs UTG</b>","cellb"), C("<b>QQ+, AK</b>"), C("JJ, TT, 99, AQs, AQo, KQs"), C("88-, AJs, ATs and all else")],
+ [C("<b>CO vs UTG</b>","cellb"), C("<b>QQ+, AK, AQs</b>"), C("JJ, TT, 99, 88, AQo, AJs, KQs"), C("77-, ATs, KJs and all else")],
+ [C("<b>CO vs HJ</b>","cellb"), C("<b>TT+, AQ+, AK</b>"), C("99-22, A2s-A9s, AJs, ATs, KQs, KJs, QJs, JTs, 98s"), C("KTo, QTo, 87s- and all else (AJo folds - 3-bet column AQ+ means AQo/AQs and above)")],
+ [C("<b>BTN vs UTG</b>","cellb"), C("<b>TT+, AQ+, AK</b>"), C("99-22, AJs, ATs, A9s, A8s, KQs, KJs, QJs, JTs, T9s, 98s, 87s, 76s"), C("AJo/AQ covered above; ATo, KTo, QTo, A2s-A7s, 65s- and all else")],
+ [C("<b>BTN vs HJ</b>","cellb"), C("<b>99+, AQs+, AK, AQo, ATs</b>"), C("88-22, A2s-A9s, KJs, KTs, QJs, QTs, JTs, J9s, T9s, 98s, 87s, 76s, 65s"), C("KTo, QTo, K9s and all else (AJo folds)")],
+ [C("<b>BTN vs CO</b>","cellb"), C("<b>88+, A8s+, ATo+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s</b>"), C("77-22, A2s-A7s, K7s, K8s, Q8s, J7s, J8s, T8s, 87s, 76s, 65s, 54s"), C("All other offsuit trash and weak suited kings (K6s-)")],
+ [C("<b>SB vs UTG</b>","cellb"), C("<b>QQ+, AK</b>"), C("JJ, TT, AQs"), C("99-, AQo and all else")],
+ [C("<b>SB vs HJ</b>","cellb"), C("<b>QQ+, AK, AQs</b>"), C("JJ, TT, 99"), C("AQo, 88- and all else")],
+ [C("<b>SB vs CO</b>","cellb"), C("<b>TT+, AQ+, AK</b>"), C("99-77, AJs"), C("66-, ATs, KQs and all else")],
+ [C("<b>SB vs BTN</b>","cellb"), C("<b>88+, AQs+, AK, AQo, ATs, KQs, A2s-A5s</b>"), C("77-22, A6s-A9s, KJs, QJs, JTs, 98s"), C("AJo is in AQo+ (3-bet); ATo, KTo, QTo, 87s- and all else fold")],
 ]
-story.append(styled_table(tdata, [82, 150, 150, 141], TEAL))
-story.append(P("Blind vs blind &amp; facing 3-bets", "h2"))
+story.append(styled_table(mx, [92, 145, 155, 131], TEAL))
+story.append(P("Notes on the matrix above: <b>AJo</b> is only ever a 3-bet where AQ+ is listed (AQ+ means AQo/AQs and above - AJo is below AQ and folds unless listed in a Call column). <b>Suited aces A6s-A9s</b> are calls where listed; <b>A2s-A5s</b> are 3-bets only where listed, otherwise folds/calls exactly as written. Pairs below the 3-bet threshold are calls only where the Call column includes them - there is no general set-mining permission.", "body"))
+
+story.append(PageBreak())
+mx2 = [
+ [P("Hero vs Raiser", "head"), P("3-bet", "headl"), P("Call", "headl"), P("Fold (everything else)", "headl")],
+ [C("<b>BB vs UTG</b>","cellb"), C("<b>QQ+, AK</b>"), C("JJ, TT, 99, AQs"), C("AQo, 88- and all else")],
+ [C("<b>BB vs HJ</b>","cellb"), C("<b>TT+, AQ+, AK</b>"), C("99-77, AJs, KQs"), C("ATs, KJs, QJs, 98s and all else")],
+ [C("<b>BB vs CO</b>","cellb"), C("<b>99+, ATs+, AQo+, AK, KQs, A2s-A5s</b>"), C("88-22, A6s-A9s, KJs, KTs, QJs, QTs, JTs, J9s, T9s, 98s, 87s, 76s"), C("AJo is in AQo+ (3-bet); ATo, KTo, QTo, 65s- and all else fold")],
+ [C("<b>BB vs BTN</b>","cellb"), C("<b>77+, A8s+, ATo+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s, A2s-A5s</b>"), C("66-22, A6s-A7s, K7s, K8s, Q7s, Q8s, J7s, J8s, T8s, 87s, 76s, 65s, 54s"), C("All other offsuit hands (incl. K8o-, Q8o-, J8o-) and K6s-")],
+ [C("<b>BB vs SB</b>","cellb"), C("<b>22+, A2s-AKs, A8o+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s, 87s</b>"), C("<b>A2o-A7o, K7o, K8o, Q7o, Q8o, J7o, J8o, T7o, T8o, 97s, 86s, 75s, 64s, 53s</b>"), C("All remaining trash (72o, K2o, 92o...) - fold and surrender the blind")],
+]
+story.append(styled_table(mx2, [92, 160, 140, 131], RED))
+story.append(P("Facing a 3-bet (you opened, heads-up vs the 3-bettor)", "h2"))
+f3 = [
+ [P("You opened", "head"), P("4-bet to 22-25bb (jam if eff. &lt;60bb)", "headl"), P("Call the 3-bet", "headl"), P("Fold everything else, incl. the rest of your open range", "headl")],
+ [C("<b>UTG</b>","cellbc"), C("<b>QQ+, AK</b>"), C("JJ, TT, AQs"), C("99, AQo, AJs, A2s-A5s, KQs and all else")],
+ [C("<b>HJ</b>","cellbc"), C("<b>QQ+, AK, AQs</b>"), C("JJ, TT, 99, AQo"), C("88, 77, ATs, KJs, QJs, JTs, 98s and all else")],
+ [C("<b>CO</b>","cellbc"), C("<b>TT+, AQ+, AK</b>"), C("99-77, A2s-A5s, KQs, KJs"), C("AJs, ATs, 98s, 87s, 76s, 65s, small pairs 66-22 and all else")],
+ [C("<b>BTN</b>","cellbc"), C("<b>99+, AQ+, AK, A2s-A5s</b>"), C("88-77, AJs, KQs, KJs, ATo"), C("66-22, A6s-A9s, all suited connectors 87s-54s, K9o/Q9o/J9o/T9o and all else")],
+ [C("<b>SB</b>","cellbc"), C("<b>QQ+, AK</b>"), C("JJ, TT, AQs"), C("99, AQo and the entire rest of the SB steal range")],
+]
+story.append(styled_table(f3, [82, 150, 140, 151], NAVY))
+story.append(P("If you opened and a 3-bet comes from the BB specifically (you are SB/BTN), apply the same table - there is no wider continue range vs the BB. If there is a cold caller between you and the 3-bettor, fold everything except 4-bet hands (QQ+, AK).", "body"))
+
+story.append(PageBreak())
+story.append(P("Preflop playbook - limps, cold callers, squeezes (deterministic rules)", "h1"))
+limp = [
+ [P("Spot", "head"), P("Raise with exactly these hands", "headl"), P("Call / check", "headl"), P("Fold", "headl")],
+ [C("<b>BTN vs 1+ limper(s)</b>","cellb"), C("<b>Isolate to 5bb:</b> 22+, A2s-AKs, A8o+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s-54s"), C("None"), C("Everything else")],
+ [C("<b>CO vs limp(s) ahead</b>","cellb"), C("<b>Isolate to 5bb:</b> 22+, A2s-AKs, ATo+, K9s+, Q9s+, J9s+, T9s, 98s, 87s"), C("None"), C("Everything else (incl. 76s, 65s, KTo/QTo)")],
+ [C("<b>HJ vs UTG limp</b>","cellb"), C("<b>Raise to 5bb:</b> 77+, ATs+, A2s-AKs, AK, AQ, KQs, KJs, QJs, JTs, 98s (your HJ RFI list)"), C("None"), C("Everything else")],
+ [C("<b>SB vs limp(s) (+BB)</b>","cellb"), C("<b>Raise to 5bb:</b> your SB RFI list (22+, A2s-AKs, A8o+, K9s+, KJo+, Q9s+, QTo+, J9s+, T9s, 98s, 76s, 65s)"), C("None - never complete"), C("Everything else")],
+ [C("<b>BB vs limp(s)</b>","cellb"), C("<b>Raise to 10bb:</b> 99+, AK, AQ, AJs"), C("<b>Check (free flop) with every other hand</b>"), C("- (no fold - checking is the default)")],
+]
+story.append(styled_table(limp, [120, 210, 90, 103], TEAL))
+story.append(P("Open + cold caller(s) - your action in the seat after the caller(s)", "h2"))
 for b in [
- "<b>SB vs BB 3-bet:</b> fold your whole steal range except 4-bet/call premiums. Recommended: 4-bet QQ+, AK; call TT, JJ, AQs only if stacks are deep and you will fold most flops - at NL5/NL10 folding those to a BB 3-bet is also fine and how most of the pool profits.",
- "<b>BB vs SB open:</b> 3-bet wide (table above) or call with hands that flop well. Do not fold the BB automatically to a min-raise/2.5bb SB open - you are closing the action with 1bb already in.",
- "<b>Facing a 3-bet as opener:</b> the Rush pool 3-bets value-heavy and is under-bluffing in many games. Continue with QQ+, AK (4-bet) and call TT/JJ/AQs/AKo in position; fold AJ/AQ offsuit, KQs and speculative suited hands that opened wide (CO/BTN) far more than solver charts say. This is the single biggest preflop leak to exploit at these stakes: tighten up vs 3-bets, never hero-call 4-bet pots.",
- "<b>Squeeze:</b> only with QQ+, AK and (IP, vs limpers/fishy overcallers) A5s-type blockers. Anonymous fast-fold gives you no reliable read to bluff-squeeze on - skip the fancy spots.",
- "<b>4-bet sizing:</b> ~22-25bb to go, or jam when effective stacks are &lt;60bb. Do not 4-bet/call small - at 100bb you are committing to play a big, raked pot.",
+ "<b>In position (BTN/CO after an early open + caller):</b> 3-bet only <b>QQ+, AK, AQs</b>. Call only <b>JJ, TT, 99, AQo, AJs, KQs</b>. Fold everything else. There is no squeeze-bluff in this playbook.",
+ "<b>Out of position (SB/BB facing open + caller):</b> 3-bet only <b>QQ+, AK</b>. Call only <b>JJ, TT, AQs</b>. Fold everything else.",
+ "<b>You opened, got called, then a 3-bet comes from a later seat:</b> use the facing-3-bet table, but move every Call hand to Fold if a cold caller is also yet to act behind you.",
+ "<b>After a 3-bet and a call (you are next):</b> 4-bet only <b>AA, KK, AK</b>. Fold everything else, including QQ and AKo - no exceptions in this playbook at NL5/NL10.",
 ]:
     story.append(P(f"<font color='#0F766E'><b>-</b></font>&nbsp;&nbsp;{b}", "body"))
-story.append(callout("<b>One-line summary for these games:</b> &nbsp;tight early RFI, wide late steals (unraked), value-heavy 3-bets, fold a lot to 3-bets, defend the BB wide vs BTN/SB but tight vs UTG - then let the postflop rake math (p.13) kill your thin medium-pot ideas."))
+story.append(callout("<b>How to use this section at the table (10 seconds):</b> &nbsp;1) Whose action and what happened before you? &nbsp;2) Find that exact hero-vs-raiser (or limp / facing-3-bet) row. &nbsp;3) Is your hand written in the Raise/3-bet column, the Call column - or neither? Neither = fold. That is the whole system."))
 
 doc = SimpleDocTemplate(OUT, pagesize=A4, leftMargin=36, rightMargin=36, topMargin=28, bottomMargin=40,
                         title="Hold'em Poker Math Cheatsheet", author="Poker Cheatsheet")
