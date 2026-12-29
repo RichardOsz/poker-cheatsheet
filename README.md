@@ -4,7 +4,9 @@ Procedurally generated practice for the cheatsheet PDF. Every question is
 created in place from random pots, bet sizes, equity/fold-equity estimates,
 boards and ranges — there is no fixed exercise list. Topics: betting, facing
 a bet, quick formulas, board anatomy, auto-profit spots, and MDA micros
-(<25NL). Progress is stored only in your browser's local storage.
+(<25NL). Each question shows a 6-max table (UTG/HJ/CO/BTN/SB/BB) with the
+hero and villain seats highlighted. Progress is stored only in your
+browser's local storage.
 
 No backend, no dependencies, no build step: `index.html`, `styles.css`,
 `app.js` (generator logic + UI in one file, so core logic can also be
