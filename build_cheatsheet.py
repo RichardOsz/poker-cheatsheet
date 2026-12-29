@@ -224,7 +224,7 @@ outs_data = [[P("Outs","head"),P("Hit by river<br/>(1 street, approx)","head"),P
 for n in [4,6,8,9,10,12,15]:
     r = outs_row(n); r.append(P("Rule of 2 / 4, minus a bit" if n in (8,9) else "","cell")); outs_data.append(r)
 story.append(styled_table(outs_data,[70,140,160,153],TEAL))
-story.append(P("<i>Clean outs only:</i> discount outs that complete a better hand for opponent (e.g. paired board), outs already dead, and the case where you hit but still lose. Rule of 2 (turn) / Rule of 4 (flop) overstates equity by ~1-4% - shave it when the decision is close.", "tiny"))
+story.append(P("<i>Clean outs only:</i> discount outs that complete a better hand for opponent (e.g. paired board), outs already dead, and the case where you hit but still lose. Rule of 2 (turn) / Rule of 4 (flop) can overstate two-street equity by up to ~6pp (15 outs: 60% by the rule vs 54% actual) - shave it when the decision is close.", "tiny"))
 story.append(P("A4. Overbets and the 'must be polar' rule", "h2"))
 story.append(two_col(
     [P("<b>Intermediate: when an overbet is correct</b>")] + bullets([
@@ -282,8 +282,8 @@ bdata = [
  [C("<b>Dry high, rainbow</b><br/>K-7-2 / A-9-3","cellb"), C("<b>Raiser</b><br/>range + nuts"), C("Overcards, AA/KK/AK live in the raising range; caller folds most low pairs / weak draws. Few draws to finish.","cell"), C("<b>Bettor:</b> small range bet (#3). <b>Caller:</b> fold weak pairs, raise only sets/nutty draws.","cell")],
  [C("<b>Wet connected, mid/low</b><br/>9-8-7 / J-T-9 two-tone","cellb"), C("<b>Caller</b><br/>range + draws"), C("Suited connectors, small/mid pairs and gutters are in the calling (esp. BB) range; raiser is capped on many straights.","cell"), C("<b>Bettor:</b> check / small polar, do not auto-barrel. <b>Caller:</b> float &amp; raise draws, sets; donk/lead spots (#11).","cell")],
  [C("<b>Broadway coordinated</b><br/>Q-J-T / A-K-Q","cellb"), C("<b>Raiser</b><br/>range + nuts"), C("Straights and top pairs concentrate in opening ranges; caller has fewer broadway combos after calling.","cell"), C("<b>Bettor:</b> bet value + semi-bluff draws. <b>Caller:</b> fold one pair without a draw vs large bets.","cell")],
- [C("<b>Low dry</b><br/>7-4-2 rainbow","cellb"), C("<b>Caller (BB)</b><br/>relative"), C("BB defends low pairs, 7-4, A-2, wheel draws; raiser's high-card range misses most of this board.","cell"), C("<b>Bettor:</b> check back weak pairs, bluff small/selectively. <b>Caller:</b> probe small (#5 logic on flop).","cell")],
- [C("<b>Paired high</b><br/>K-K-8","cellb"), C("<b>Raiser</b><br/>range + boats"), C("Board trips go to whoever has KK/QQ/AK; those combos sit in the raising range far more than the calling range.","cell"), C("<b>Bettor:</b> value-thin, trap sets/boats by checking sometimes. <b>Caller:</b> fold Kx weak / underpairs to pressure.","cell")],
+ [C("<b>Low dry</b><br/>7-4-2 rainbow","cellb"), C("<b>Caller (BB)</b><br/>relative"), C("BB defends low pairs, 7-4, A-2, wheel draws; raiser's high-card range misses most of this board.","cell"), C("<b>Bettor:</b> check back weak pairs, bluff 33% pot only with blockers. <b>Caller:</b> probe small (#5 logic on flop).","cell")],
+ [C("<b>Paired high</b><br/>K-K-8","cellb"), C("<b>Raiser</b><br/>range + boats"), C("Quads/trips/boats need a hole card matching the board pair or kicker (KK = quads, 88 = full house, AK = trips); those combos sit far more in the raising range than the calling range.","cell"), C("<b>Bettor:</b> value-bet boats, check trips/two pair for pot control. <b>Caller:</b> fold two pair and below to pressure.","cell")],
  [C("<b>Monotone</b> (3 to a flush)<br/>A-Q-6 same suit","cellb"), C("<b>Mixed</b><br/>check nuts"), C("Caller has more flush draws; raiser has more <i>nut</i> flush combos (suited broadway raises). Advantage splits by flush rank.","cell"), C("<b>Both:</b> bet/raise polar (nut flush + draws with backdoors), check medium flushes. Do not range-bet big.","cell")],
 ]
 story.append(styled_table(bdata, [118, 82, 165, 158], NAVY))
@@ -307,7 +307,7 @@ story.append(two_col(
     [P("<b>Then pick your mode</b>")] + bullets([
         "<b>You have range + nut adv:</b> bet small wide, barrel improving cards (#3, #8).",
         "<b>Range adv only:</b> bet small, check back mediums, do not overbet turn.",
-        "<b>Opponent has adv:</b> check-call selectively, raise draws/sets, fold mediums to big sizes.",
+        "<b>Opponent has adv:</b> check-call only draws/sets, raise nut draws, fold mediums to big sizes.",
         "<b>Nobody has it / paired-monotone mess:</b> pot-control, check medium hands, bluff only with blockers (#7)."])))
 story.append(callout("<b>Beginner trap:</b> 'I hit top pair, so I bet big' ignores anatomy. Top pair on a wet caller-favoured board (9-8-7) is a bluff-catcher vs a raising range; top pair on K-7-2 vs a caller is often strong enough to bet for value twice. Same hand, different board, different answer. &nbsp;<b>Expert:</b> re-run the scan <i>every street</i> - turn/river cards routinely flip who has the nut advantage."))
 
@@ -405,7 +405,7 @@ for e in ext:
     story.append(ext_spot(*e)); story.append(Spacer(1,4))
 
 story.append(P("Rake &amp; stakes: NLHE cash 100bb, high rake (generic numbers, check your operator)", "h2"))
-story.append(P("Rake is taken from the pot, so it acts like a tax that scales with pot size (until the cap). Effective break-even equity rises: loosely, <b>your rake-adjusted edge = raw EV - expected rake share</b>. A play that is break-even rake-free is losing at high rake; a thin value bet / river call / speculative bluff needs a clear cushion. Structures vary by site/jurisdiction - e.g. a common illustrative high-rake structure is around 5% capped at a few bb at mid stakes - always plug in <i>your</i> site's % and cap. The tiers below change <i>how</i> to apply pp.1-4, not the formulas.", "body"))
+story.append(P("Rake is taken from the pot, so it acts like a tax that scales with pot size (until the cap). Effective break-even equity rises: loosely, <b>your rake-adjusted edge = raw EV - expected rake share</b>. A play that is break-even rake-free is losing at high rake; a thin value bet / river call / speculative bluff needs a clear cushion. Structures vary by site/jurisdiction - e.g. a common illustrative high-rake structure is around 5% capped at a few bb at mid stakes - always plug in <i>your</i> site's % and cap. The tiers below change <i>how</i> to apply pp.1-5, not the formulas.", "body"))
 rakedata = [
  [P("Tier", "headl"), P("What changes", "headl"), P("Betting adjustments", "headl"), P("Facing / auto-profit adjustments", "headl")],
  [C("<b>&lt;25NL</b><br/>micro, high rake<br/>as % of stack","cellb"),
@@ -466,7 +466,7 @@ wdata = [
 ]
 story.append(styled_table(wdata, [140, 200, 183], NAVY))
 story.append(Spacer(1,4))
-story.append(callout("<b>Micro default game plan (unknown opponent, &lt;25NL):</b> &nbsp;<b>Flop:</b> bet value bigger vs callers, bluff selectively (small sizes only vs folders). &nbsp;<b>Turn:</b> barrel bricks and probe capped ranges - fold gap opens here. &nbsp;<b>River:</b> bet polar and big with value + blocker bluffs; as defender, fold bluff-catchers more than MDF (pool under-bluffs rivers). &nbsp;Re-check the segment table above before every big river bluff: vs a station, this plan inverts."))
+story.append(callout("<b>Micro default game plan (unknown opponent, &lt;25NL):</b> &nbsp;<b>Flop:</b> bet value bigger vs callers, bluff small sizes only vs folders - never vs stations. &nbsp;<b>Turn:</b> barrel bricks and probe capped ranges - fold gap opens here. &nbsp;<b>River:</b> bet polar and big with value + blocker bluffs; as defender, fold bluff-catchers more than MDF (pool under-bluffs rivers). &nbsp;Re-check the segment table above before every big river bluff: vs a station, this plan inverts."))
 
 
 story.append(PageBreak())
@@ -521,7 +521,7 @@ story.append(Spacer(1,3))
 story.append(callout("<b>Tear-off summary:</b> &nbsp;<b>Betting:</b> FE needed = B/(P+B). Small bets need few folds - bet wide vs capped ranges. &nbsp;<b>Facing:</b> equity needed = B/(P+2B); defend at least MDF = P/(P+B), raise strong part. &nbsp;<b>Auto-profit:</b> bet/defend when opponent must fold/continue beyond break-even (#1, #4, #6). &nbsp;<b>Rake:</b> break-even = fold at high rake, especially &lt;25NL and 25-100NL thin spots."))
 story.append(Spacer(1,3))
 story.append(P("Scope &amp; limits: Postflop NLHE-style math, heads-up unless noted. Preflop ranges, ICM/tournament adjustments, multiway adjustments, and opponent modelling sit on top of these formulas - they change e and FE, not the formulas themselves. Rake examples are illustrative; plug in your operator's actual % and cap. This sheet teaches break-even math and common exploits; it does not replace range-vs-range study for specific spots.", "small"))
-story.append(P("Levels key: BEGINNER = core frequency &amp; price maths. INTERMEDIATE = range advantage, SPR/implied odds, polar overbets, board anatomy. EXPERT = blocker selection, range-vs-range barrel selection, MDA population exploits, rake-exact EV. Master pp.1-4 and spots #1-6 before #7-12.", "small"))
+story.append(P("Levels key: BEGINNER = core frequency &amp; price maths. INTERMEDIATE = range advantage, SPR/implied odds, polar overbets, board anatomy. EXPERT = blocker selection, range-vs-range barrel selection, MDA population exploits, rake-exact EV. Master pp.1-5 and spots #1-6 before #7-12.", "small"))
 
 # ================= APPENDIX: WORKED EXAMPLES =================
 def ex_banner(num, title, side, level):
@@ -601,7 +601,7 @@ story.append(ex_calc(["Board", "Anatomy (p.4)", "FE estimate", "EV of $33 bluff"
  ["(b) 9-8-7 wet", "Caller: straights/draws/sets in BB range.", "15%", ".15x100-.85x33 = <b>-$13.1: check</b>"],
  ["(b) pot bet $100", "Bigger price, still capped range behind.", "25%", ".25x100-.75x100 = -$50.0: worse"],
 ], [110, 165, 95, 153], TEAL)); story.append(Spacer(1,3))
-story.append(ex_take("Hand strength did not change - the board flipped range/nut advantage and therefore plausible FE. On (a) even ace-high is a profitable c-bet (spot #3); on (b) the same cards should check and realise their ace-high/backdoors cheaply. Always run the p.4 scan before the c-bet, not after."))
+story.append(ex_take("Hand strength did not change - the board flipped range/nut advantage and therefore plausible FE. On (a) even ace-high is a profitable c-bet (spot #3; bluff-leg EV - backdoors only add equity); on (b) the same cards should check and realise their ace-high/backdoors cheaply. Always run the p.4 scan before the c-bet, not after."))
 
 story.append(ex_banner("5", "River overbet with blockers: counting combos, not feelings", "BETTING", "EXPERT")); story.append(Spacer(1,3))
 story.append(ex_setup("River, pot $100, opponent capped: check-called flop and turn, best usual holding is one pair / missed draw. You are polarised: nuts, or a bluff holding a key suit blocker card that removes some of his calling combos."))
@@ -638,7 +638,7 @@ story.append(ex_take("Implied odds are not a vibe - they are an expected dollar 
 
 # ---- Ex8 ----
 story.append(ex_banner("8", "MDF defence: folding 90% to a $33 bet is donating $86.70 a bluff", "FACING", "BEGINNER")); story.append(Spacer(1,3))
-story.append(ex_setup("Pot $100, opponent bets $33 (33%). You are in the BB. Break-even FE for his bluff = 33/133 = <b>25%</b>, so MDF says defend at least <b>75%</b> (fold at most 25%) - see corrected formula p.3. Compare two defence frequencies for your range (100 combos)."))
+story.append(ex_setup("Pot $100, opponent bets $33 (33%). You are in the BB. Break-even FE for his bluff = 33/133 = <b>25%</b>, so MDF says defend at least <b>75%</b> (fold at most 25%) - see p.3. Compare two defence frequencies for your range (100 combos)."))
 story.append(ex_calc(["Your defence", "His bluff EV per bluff", "Meaning"], [
  ["Fold 90% / defend 10%", ".90x100 - .10x33 = <b>+$86.7</b>", "Any two cards print vs you"],
  ["Defend MDF: fold 25%", ".25x100 - .75x33 = +$0.3", "Bluffs break even (rake-free)"],
@@ -661,18 +661,18 @@ story.append(ex_banner("10", "Facing an overbet: MDF assumes balance, ranges do 
 story.append(ex_setup("River, pot $100, opponent overbets $150. You hold a medium pair: equity ~85% vs his bluffs, ~20% vs his value. Needed equity to call = 150/400 = <b>37.5%</b>. MDF (defend 40%) assumes he bluffs enough to make you indifferent - solve for the bluff fraction f that does it: e = .20 + .65f &gt;= .375 needs <b>f &gt;= 27%</b>."))
 story.append(ex_calc(["His actual bluff share", "Your equity e", "EV(call) = e x 400 - 150"], [
  ["20% bluffs (typical micro pool, p.7)", ".2x.85+.8x.20 = 33.0%", "<b>-$18.0: fold</b>"],
- ["37.5% bluffs (balanced polar range)", "39.5% approx", "+$8 approx: marginal call"],
+ ["27% bluffs (break-even point)", ".27x.85+.73x.20 = 37.6% approx", "+$0.4 approx: indifferent"],
  ["50% bluffs (bluff-heavy reg)", "52.5%", "<b>+$60.0: call</b>"],
 ], [180, 160, 183], RED)); story.append(Spacer(1,3))
 story.append(ex_take("MDF tells you what a <i>balanced</i> bettor must do; it does not promise your opponent is balanced. Estimate f from board (who has the nuts, p.4), history, and pool tendencies (p.7 river under-bluffing). If f is below ~27% in this spot, folding a medium pair to an overbet is correct even though it 'over-folds vs MDF'."))
 
 # ---- Ex11 ----
 story.append(ex_banner("11", "Micro MDA in one hand: the same weak hand, three streets", "BETTING", "EXPERT")); story.append(Spacer(1,3))
-story.append(ex_setup("NL10, pot $6, effective stacks $10. You are IP with a weak hand (no pair, small backdoors) and known pool tendencies (p.7): pool folds only <b>18%</b> on the flop to 33% bets (over-calls), <b>45%</b> on the turn to half-pot, <b>68%</b> on the river to 150%. Assume illustrative micro rake cap $0.60 at this pot size, taken only if called thru showdown pots."))
+story.append(ex_setup("NL10, pot $6, effective stacks $10. You are IP with a weak hand (no pair, small backdoors) and known pool tendencies (p.7): pool folds only <b>18%</b> on the flop to 33% bets (over-calls), <b>45%</b> on the turn to half-pot, <b>68%</b> on the river to 150%. GG Rush rake (p.13) is deducted from pots you win by a fold: 5% capped $0.30 at NL10 + $0.05 Cash Drop fee on 30bb+ final pots - EVs below are rake-adjusted on fold-wins."))
 story.append(ex_calc(["Street & action", "Break-even FE vs pool fold%", "EV"], [
- ["Flop: bet $2 into $6 (33%)", "Needs 25%; pool folds 18% (gap -7%)", ".18x6-.82x2 = <b>-$0.56: check</b>"],
- ["Turn (checked thru): bet $3 into $6 (50%)", "Needs 33%; pool folds 45% (gap +12%)", ".45x6-.55x3 = <b>+$1.05: bet</b>"],
- ["River (called, pot $12): bet $18 (150%)", "Needs 60%; pool folds 68% (gap +8%)", ".68x12-.32x18 = +$2.40, minus approx $0.19 rake share = <b>+$2.21: bet</b>"],
+ ["Flop: bet $2 into $6 (33%)", "Needs 25%; pool folds 18% (gap -7%)", ".18x(6-.35)-.82x2 = <b>-$0.62: check</b>"],
+ ["Turn (checked thru): bet $3 into $6 (50%)", "Needs 33%; pool folds 45% (gap +12%)", ".45x(6-.35)-.55x3 = <b>+$0.89: bet</b>"],
+ ["River (called, pot $12): bet $18 (150%)", "Needs 60%; pool folds 68% (gap +8%)", ".68x(12-.35)-.32x18 = <b>+$2.16: bet</b>"],
 ], [170, 170, 183], RED)); story.append(Spacer(1,3))
 story.append(ex_take("Street is part of the spot: a flop bluff that is auto-loss vs over-calling micros becomes a turn probe and a river overbet because the pool fold gap widens street by street (p.7). Reverse every play vs a calling station - segmentation (p.7) overrides pool defaults."))
 
@@ -714,7 +714,7 @@ story.append(rhdr); story.append(Spacer(1,4))
 story.append(P("For: GGPoker NLHE Rush &amp; Cash, <b>$0.02/$0.05 (NL5, bb = $0.05)</b> and <b>$0.05/$0.10 (NL10, bb = $0.10)</b>, 6-max, <b>100bb buy-ins</b>, anonymous fast-fold pool. Generic pp.1-12 still apply; this page replaces the generic rake assumptions on p.6 for these games. Check the table-info screen in your client - licensed markets/promotions can differ, and some GG guides report eligible Hold'em pots of 30bb+ also contribute 1bb to a Bad Beat Jackpot separate from the rake cap.", "body"))
 rdata = [
  [P("Rush &amp; Cash rule", "headl"), P("NL5", "head"), P("NL10", "head"), P("Implication", "headl")],
- [C("<b>Rake</b> 5% of pot, <b>cap 3bb</b> (flat, all stakes)", "cellb"), C("$0.15"), C("$0.30"), C("Cap reached at a <b>60bb pot</b>. Regular GG 6-max caps at these stakes are far higher (about 10bb), so large Rush pots are relatively cheaper.", "cell")],
+ [C("<b>Rake</b> 5% of pot, <b>cap 3bb</b> (flat, all stakes)", "cellb"), C("$0.15"), C("$0.30"), C("Cap reached at a <b>60bb pot</b>. Regular GG 6-max caps at these stakes are far higher for multiway pots (about 10bb with 5+ players dealt in; heads-up caps are lower), so large multiway Rush pots are relatively cheaper.", "cell")],
  [C("<b>Cash Drop fee</b> 0.5bb from pots <b>30bb+</b>", "cellb"), C("$0.025"), C("$0.05"), C("A step-cost at 30bb: building a 25bb pot into 35bb is more expensive than a smooth 5% model suggests. Cash Drops are redistributed randomly - do not chase them.", "cell")],
  [C("<b>Preflop rake</b>", "cellb"), C("5% capped"), C("5% capped"), C("<b>Single-raised pot ending preflop: no rake.</b> <b>3-bet pot: raked even if it ends preflop.</b> Steal opens are rake-free if they fold out; 3-bet bluffs that take it down still pay.", "cell")],
 ]
@@ -735,7 +735,7 @@ for b in [
  "<b>Thin medium pots (20-40bb) are the rake trap</b> - exactly the generic p.6 warning, sharpened by the 30bb fee step. Break-even river calls and thin turn value bets here should be folds/bet less.",
  "<b>Clear big pots (60bb+) are relatively cheaper</b> (cap binds). Do not under-bet strong value purely from rake fear in 100bb pots; the cap means extra pot growth on the river is taxed less at the margin.",
  "<b>Steals vs 3-bets:</b> open-raising to take the blinds unraked is profitable wider; a 3-bet bluff that folds everyone out was still raked - demand a little more fold equity / blocker quality than the rake-free p.1 table implies.",
- "<b>Rakeback:</b> GG Ocean Rewards returns part of rake/fees by tier, adjusted by an opaque player-value index (winners typically get less). Effective rake = paid rake x (1 - your actual cashback %). Check your tier in the client; do not price decisions off headline maximum cashback.",
+ "<b>Rakeback:</b> GG Ocean Rewards returns part of rake/fees by tier, adjusted by opaque player-value factors (winners typically get less). Effective rake = paid rake x (1 - your actual cashback %). Check your tier in the client; do not price decisions off headline maximum cashback.",
  "<b>Fast-fold pool:</b> opponents rotate every hand and third-party HUDs are not available, so p.7 MDA *pool* defaults matter more than reads on individuals. Volume is 200-300 hands/hour/table - rake/hour is large even when rake/hand is capped, so marginal burn spots add up fast.",
  "<b>100bb note:</b> your buy-in keeps the cheatsheet's SPR assumptions valid. (At the shorter default Rush buy-ins found in some lobbies, cut speculative implied-odds calls - pp.3, Example 7.)",
 ]:
@@ -782,7 +782,7 @@ mx2 = [
  [C("<b>BB vs HJ</b>","cellb"), C("<b>TT+, AQ+, AK</b>"), C("99-77, AJs, KQs"), C("ATs, KJs, QJs, 98s and all else")],
  [C("<b>BB vs CO</b>","cellb"), C("<b>99+, ATs+, AQo+, AK, KQs, A2s-A5s</b>"), C("88-22, A6s-A9s, KJs, KTs, QJs, QTs, JTs, J9s, T9s, 98s, 87s, 76s"), C("AJo is in AQo+ (3-bet); ATo, KTo, QTo, 65s- and all else fold")],
  [C("<b>BB vs BTN</b>","cellb"), C("<b>77+, A8s+, ATo+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s, A2s-A5s</b>"), C("66-22, A6s-A7s, K7s, K8s, Q7s, Q8s, J7s, J8s, T8s, 87s, 76s, 65s, 54s"), C("All other offsuit hands (incl. K8o-, Q8o-, J8o-) and K6s-")],
- [C("<b>BB vs SB</b>","cellb"), C("<b>22+, A2s-AKs, A8o+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s, 87s</b>"), C("<b>A2o-A7o, K7o, K8o, Q7o, Q8o, J7o, J8o, T7o, T8o, 97s, 86s, 75s, 64s, 53s</b>"), C("All remaining trash (72o, K2o, 92o...) - fold and surrender the blind")],
+ [C("<b>BB vs SB</b>","cellb"), C("<b>22+, A2s-AKs, A8o+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s, 87s</b>"), C("<b>A2o-A7o, K7o, K8o, Q7o, Q8o, J7o, J8o, T7o, T8o, 97s, 86s, 75s, 64s, 63s, 53s</b>"), C("All remaining trash (72o, K2o, 92o...) - fold and surrender the blind")],
 ]
 story.append(styled_table(mx2, [92, 160, 140, 131], RED))
 story.append(P("Facing a 3-bet (you opened, heads-up vs the 3-bettor)", "h2"))
