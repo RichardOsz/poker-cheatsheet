@@ -750,7 +750,7 @@ rfidata2 = [
  [C("<b>HJ</b>","cellbc"), C("16-19%"), C("<b>77+, ATs+, A2s-AKs, AK, AQ, KQs, KJs, QJs, JTs, 98s</b>")],
  [C("<b>CO</b>","cellbc"), C("24-29%"), C("<b>22+, A2s-AKs, ATo+, K9s+, KTo+, Q9s+, QTo, J9s+, T9s, 98s, 87s, 76s, 65s</b>")],
  [C("<b>BTN</b>","cellbc"), C("40-46%"), C("<b>22+, A2s-AKs, A8o+, K7s+, K9o+, Q9s+, Q9o, J8s+, J9o, T8s+, T9o, 98s, 87s, 76s, 65s, 54s</b>")],
- [C("<b>SB</b>","cellbc"), C("32-38%"), C("<b>22+, A2s-AKs, A8o+, K9s+, KJo+, Q9s+, QTo+, J9s+, T9s, 98s, 76s, 65s</b> &nbsp;then fold to a BB 3-bet with everything except the facing-3bet continue list on the facing-3bet table")],
+ [C("<b>SB</b>","cellbc"), C("32-38%"), C("<b>22+, A2s-AKs, A8o+, K9s+, KJo+, Q9s+, QTo+, J9s+, T9s, 98s, 87s, 76s, 65s</b> &nbsp;then fold to a BB 3-bet with everything except the facing-3bet continue list on the facing-3bet table")],
  [C("<b>BB</b>","cellbc"), C("-"), C("No RFI. Use the vs-RFI matrix below (you already have 1bb in the pot).")],
 ]
 story.append(styled_table(rfidata2, [95, 62, 366], NAVY))
@@ -804,7 +804,7 @@ limp = [
  [C("<b>BTN vs 1+ limper(s)</b>","cellb"), C("<b>Isolate to 5bb:</b> 22+, A2s-AKs, A8o+, K9s+, KTo+, Q9s+, J9s+, T9s, 98s-54s"), C("None"), C("Everything else")],
  [C("<b>CO vs limp(s) ahead</b>","cellb"), C("<b>Isolate to 5bb:</b> 22+, A2s-AKs, ATo+, K9s+, Q9s+, J9s+, T9s, 98s, 87s"), C("None"), C("Everything else (incl. 76s, 65s, KTo/QTo)")],
  [C("<b>HJ vs UTG limp</b>","cellb"), C("<b>Raise to 5bb:</b> 77+, ATs+, A2s-AKs, AK, AQ, KQs, KJs, QJs, JTs, 98s (your HJ RFI list)"), C("None"), C("Everything else")],
- [C("<b>SB vs limp(s) (+BB)</b>","cellb"), C("<b>Raise to 5bb:</b> your SB RFI list (22+, A2s-AKs, A8o+, K9s+, KJo+, Q9s+, QTo+, J9s+, T9s, 98s, 76s, 65s)"), C("None - never complete"), C("Everything else")],
+ [C("<b>SB vs limp(s) (+BB)</b>","cellb"), C("<b>Raise to 5bb:</b> your SB RFI list (22+, A2s-AKs, A8o+, K9s+, KJo+, Q9s+, QTo+, J9s+, T9s, 98s, 87s, 76s, 65s)"), C("None - never complete"), C("Everything else")],
  [C("<b>BB vs limp(s)</b>","cellb"), C("<b>Raise to 10bb:</b> 99+, AK, AQ, AJs"), C("<b>Check (free flop) with every other hand</b>"), C("- (no fold - checking is the default)")],
 ]
 story.append(styled_table(limp, [120, 210, 90, 103], TEAL))
