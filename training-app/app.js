@@ -1,0 +1,639 @@
+/* Hold'em Poker Math Trainer - procedural generators.
+   Every question is generated in place from random parameters (pot, bet size,
+   equity/fold-equity estimates, board texture, combos...). There is no fixed
+   exercise list. Core logic is DOM-free so it can be unit-tested under Node. */
+(function (global) {
+  "use strict";
+
+  // ---------- helpers ----------
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const randInt = (a, b) => Math.floor(rand(a, b + 1));
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const chance = (p) => Math.random() < p;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const money = (n) => "$" + Math.round(n);
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+
+  const BET_SIZES = [0.25, 1 / 3, 0.5, 2 / 3, 0.75, 1, 1.25, 1.5, 2];
+  const BET_SIZES_BEG = [0.25, 1 / 3, 0.5, 1, 1.5];
+  const POTS = [40, 60, 80, 100, 120, 150, 200, 240, 300];
+  const POS = ["in position", "out of position", "on the button", "in the big blind"];
+
+  // difficulty: 0 beginner, 1 intermediate, 2 expert
+  const LEVELS = ["Beginner", "Intermediate", "Expert"];
+  function marginPP(diff) { return [8, 5, 3][diff]; }          // percentage-point margin from break-even
+  function marginEV(diff, pot) { return pot * [0.08, 0.05, 0.03][diff]; }
+  function stepPct(diff) { return [5, 1, 1][diff]; }
+
+  function makePotBet(diff, sizes) {
+    const pot = pick(POTS);
+    const size = pick(sizes || (diff === 0 ? BET_SIZES_BEG : BET_SIZES));
+    const bet = Math.max(1, Math.round(pot * size));
+    return { pot, bet, ratio: bet / pot, sizePct: Math.round((bet / pot) * 100) };
+  }
+  function pctToFrac(pct, diff) { // pct is a percent number; snap to step for beginners
+    const s = stepPct(diff);
+    return clamp(Math.round(pct / s) * s, 1, 95) / 100;
+  }
+  function choiceQ({ topic, topicLabel, title, scenario, options, correctId, explanation, formula, diff }) {
+    const opts = shuffle(options.map((o) => ({ id: o.id, label: o.label, correct: o.id === correctId })));
+    return { topic, topicLabel, title, level: LEVELS[diff], scenario, type: "choice", options: opts, correctId, explanation, formula };
+  }
+  function numericQ({ topic, topicLabel, title, scenario, prompt, answer, unit, decimals, explanation, formula, diff }) {
+    const tol = unit === "%" ? [2, 1, 0.6][diff] : Math.max(1, answer * 0.04);
+    return { topic, topicLabel, title, level: LEVELS[diff], scenario, type: "numeric", prompt, answer, unit, decimals: decimals || 0, tolerance: tol, explanation, formula };
+  }
+  const ACT_BET = [{ id: "bet", label: "Bet" }, { id: "check", label: "Check / don't bet" }];
+  const ACT_CALL = [{ id: "call", label: "Call" }, { id: "fold", label: "Fold" }];
+
+  // ---------- BETTING generators ----------
+  function genPureBluff(diff) {
+    for (let k = 0; k < 300; k++) {
+      const { pot, bet, sizePct } = makePotBet(diff);
+      const fe = pctToFrac(rand(8, 88), diff);
+      const ev = fe * pot - (1 - fe) * bet;
+      if (Math.abs(ev) < marginEV(diff, pot)) continue;
+      const be = (bet / (pot + bet)) * 100;
+      if (chance(0.3)) {
+        return numericQ({
+          topic: "betting", topicLabel: "Betting", title: "Pure bluff EV", diff,
+          scenario: `Pot ${money(pot)}, you bet ${money(bet)} (${sizePct}% pot) as a pure bluff (no equity). You estimate opponent folds ${Math.round(fe * 100)}% of the time.`,
+          prompt: "What is the EV of this bluff, in $? (negative allowed)", answer: ev, unit: "$", decimals: 0,
+          explanation: [`Break-even fold equity = B/(P+B) = ${bet}/${pot + bet} = ${be.toFixed(1)}%. You estimated ${Math.round(fe * 100)}% folds.`,
+            `EV = FE x P - (1-FE) x B = ${fe.toFixed(2)} x ${pot} - ${(1 - fe).toFixed(2)} x ${bet} = ${money(ev)}.`],
+          formula: "EV(bluff) = FE x P - (1-FE) x B",
+        });
+      }
+      return choiceQ({
+        topic: "betting", topicLabel: "Betting", title: "Pure bluff or check?", diff,
+        scenario: `Pot ${money(pot)}, considering a ${money(bet)} bet (${sizePct}% pot) as a pure bluff (no equity). You estimate opponent folds ${Math.round(fe * 100)}% of the time.`,
+        options: ACT_BET, correctId: ev > 0 ? "bet" : "check",
+        explanation: [`Break-even fold equity = B/(P+B) = ${bet}/${pot + bet} = ${be.toFixed(1)}% (master table, p.1).`,
+          `Estimated folds ${Math.round(fe * 100)}% ${ev > 0 ? "exceeds" : "falls short of"} break-even.`,
+          `EV = ${fe.toFixed(2)} x ${pot} - ${(1 - fe).toFixed(2)} x ${bet} = ${money(ev)}.`],
+        formula: "EV(bluff) = FE x P - (1-FE) x B",
+      });
+    }
+    return genPureBluff(diff);
+  }
+
+  function genSemiBluff(diff) {
+    for (let k = 0; k < 300; k++) {
+      const { pot, bet, sizePct } = makePotBet(diff, [1 / 3, 0.5, 2 / 3, 0.75]);
+      const fe = pctToFrac(rand(8, 75), diff);
+      const e = pctToFrac(rand(10, 42), diff);
+      const ev = fe * pot + (1 - fe) * (e * (pot + 2 * bet) - bet);
+      if (Math.abs(ev) < marginEV(diff, pot)) continue;
+      const pureEv = fe * pot - (1 - fe) * bet;
+      return choiceQ({
+        topic: "betting", topicLabel: "Betting", title: "Semi-bluff the draw?", diff,
+        scenario: `Pot ${money(pot)} on the flop, ${pick(POS)}. You bet ${money(bet)} (${sizePct}% pot) with a strong draw: effective equity if called e = ${Math.round(e * 100)}% (after discounting dirty outs / future costs). Estimate ${Math.round(fe * 100)}% folds.`,
+        options: ACT_BET, correctId: ev > 0 ? "bet" : "check",
+        explanation: [`Pure-bluff EV at this fold rate would be ${money(pureEv)} (break-even FE = ${(bet / (pot + bet) * 100).toFixed(1)}%).`,
+          `With equity: EV = FE x P + (1-FE) x [e x (P+2B) - B] = ${fe.toFixed(2)} x ${pot} + ${(1 - fe).toFixed(2)} x (${e.toFixed(2)} x ${pot + 2 * bet} - ${bet}) = ${money(ev)}.`,
+          `The equity leg is why a draw can bet profitably below pure-bluff break-even FE.`],
+        formula: "EV(semi-bluff) = FE x P + (1-FE) x [e x (P+2B) - B]",
+      });
+    }
+    return genSemiBluff(diff);
+  }
+
+  function genValueSizing(diff) {
+    for (let k = 0; k < 400; k++) {
+      const pot = pick(POTS);
+      const sizes = [1 / 3, 2 / 3, 1];
+      let call = pctToFrac(rand(55, 90), diff);        // call prob at smallest size
+      let e = pctToFrac(rand(58, 78), diff);           // equity vs calling range at smallest size
+      const rows = sizes.map((s, i) => {
+        const bet = Math.round(pot * s);
+        const callP = clamp(call - i * rand(12, 26) / 100, 0.05, 0.97);
+        const eq = clamp(e - i * rand(8, 20) / 100, 0.05, 0.95);
+        const fe = 1 - callP;
+        const ev = fe * pot + callP * (eq * (pot + 2 * bet) - bet);
+        return { bet, sizePct: Math.round(bet / pot * 100), callP, eq, ev };
+      });
+      const sorted = rows.slice().sort((a, b) => b.ev - a.ev);
+      if (sorted[0].ev - sorted[1].ev < pot * 0.03) continue; // need a clear winner
+      const best = sorted[0];
+      return choiceQ({
+        topic: "betting", topicLabel: "Betting", title: "Value-bet sizing", diff,
+        scenario: `Turn, pot ${money(pot)}, you have a strong value hand. Estimates by size - smaller bets are called by weaker hands (higher equity for you), bigger bets only by better hands:\n` +
+          rows.map((r) => `• Bet ${money(r.bet)} (${r.sizePct}%): called ${Math.round(r.callP * 100)}%, your equity when called ${Math.round(r.eq * 100)}%`).join("\n"),
+        options: rows.map((r, i) => ({ id: "s" + i, label: `Bet ${money(r.bet)} (${r.sizePct}% pot)` })),
+        correctId: "s" + rows.indexOf(best),
+        explanation: rows.map((r) => `Bet ${money(r.bet)}: EV = ${(1 - r.callP).toFixed(2)} x ${pot} + ${r.callP.toFixed(2)} x (${r.eq.toFixed(2)} x ${pot + 2 * r.bet} - ${r.bet}) = ${money(r.ev)}.`),
+        formula: "EV(bet) = FE x P + (1-FE) x [e x (P+2B) - B]  -  size chooses the calling range",
+      });
+    }
+    return genValueSizing(diff);
+  }
+
+  // ---------- FACING generators ----------
+  function genPotOddsCall(diff) {
+    for (let k = 0; k < 300; k++) {
+      const { pot, bet, sizePct } = makePotBet(diff);
+      const e = pctToFrac(rand(8, 80), diff);
+      const ev = e * (pot + 2 * bet) - bet;
+      if (Math.abs(ev) < marginEV(diff, pot)) continue;
+      const need = bet / (pot + 2 * bet) * 100;
+      if (chance(0.25)) {
+        return numericQ({
+          topic: "facing", topicLabel: "Facing a bet", title: "Call EV (no future action)", diff,
+          scenario: `River (no future action). Pot ${money(pot)}, you face a ${money(bet)} bet (${sizePct}% pot). Your equity vs his betting range is ${Math.round(e * 100)}%.`,
+          prompt: "EV of calling, in $? (negative allowed)", answer: ev, unit: "$", decimals: 0,
+          explanation: [`Needed equity = B/(P+2B) = ${bet}/${pot + 2 * bet} = ${need.toFixed(1)}%.`,
+            `EV(call) = e x (P+2B) - B = ${e.toFixed(2)} x ${pot + 2 * bet} - ${bet} = ${money(ev)}.`],
+          formula: "EV(call) = e x (P + 2B) - B   |   call if e > B/(P+2B)",
+        });
+      }
+      return choiceQ({
+        topic: "facing", topicLabel: "Facing a bet", title: "Call or fold?", diff,
+        scenario: `Pot ${money(pot)}, ${pick(POS)}, facing a ${money(bet)} bet (${sizePct}% pot). No meaningful future bets expected (river-like). Your equity vs his betting range: ${Math.round(e * 100)}%.`,
+        options: ACT_CALL, correctId: ev > 0 ? "call" : "fold",
+        explanation: [`Needed equity = B/(P+2B) = ${bet}/${pot + 2 * bet} = ${need.toFixed(1)}% (you have ${Math.round(e * 100)}%).`,
+          `EV(call) = ${e.toFixed(2)} x ${pot + 2 * bet} - ${bet} = ${money(ev)}.`],
+        formula: "EV(call) = e x (P + 2B) - B",
+      });
+    }
+    return genPotOddsCall(diff);
+  }
+
+  function genMDFDefence(diff) {
+    for (let k = 0; k < 200; k++) {
+      const { pot, bet, sizePct } = makePotBet(diff, diff === 0 ? BET_SIZES_BEG : BET_SIZES);
+      const maxFold = bet / (pot + bet) * 100;
+      const foldPct = Math.round(clamp(maxFold + (chance(0.5) ? -1 : 1) * rand(marginPP(diff) + 2, marginPP(diff) + 30), 2, 96));
+      const enough = foldPct <= maxFold;
+      return choiceQ({
+        topic: "facing", topicLabel: "Facing a bet", title: "MDF check", diff,
+        scenario: `Pot ${money(pot)}, opponent bets ${money(bet)} (${sizePct}% pot). In this spot your range folds ${foldPct}% of the time (before raises). Are you defending enough?`,
+        options: [
+          { id: "enough", label: "Defending enough (no auto-profit)" },
+          { id: "toomuch", label: "Folding too much (any-two bluffs profit)" },
+        ],
+        correctId: enough ? "enough" : "toomuch",
+        explanation: [`Max fold = B/(P+B) = ${bet}/${pot + bet} = ${maxFold.toFixed(1)}%; MDF (min. defend) = P/(P+B) = ${100 - maxFold.toFixed(1)}%.`,
+          `You fold ${foldPct}% - ${enough ? "inside the limit, so his pure bluffs cannot auto-profit." : "that exceeds the limit, so his bluff EV = " + money((foldPct / 100) * pot - (1 - foldPct / 100) * bet) + " per bluff: auto-profit."}`,
+          `Note: MDF is a fold-frequency rule, not 1 minus break-even equity (p.3).`],
+        formula: "MDF = P/(P+B)   |   max fold = B/(P+B)",
+      });
+    }
+    return genMDFDefence(diff);
+  }
+
+  function genRiverCatcher(diff) {
+    for (let k = 0; k < 400; k++) {
+      const { pot, bet, sizePct } = makePotBet(diff, [0.5, 2 / 3, 0.75, 1, 1.25, 1.5]);
+      let V = randInt(30, 120), Bl = randInt(10, 90);
+      const blocker = diff === 2 && chance(0.6) ? pick(["value", "bluff"]) : null;
+      const removed = blocker ? Math.round((blocker === "value" ? V : Bl) * rand(0.1, 0.35)) : 0;
+      const Ve = V - (blocker === "value" ? removed : 0);
+      const Ble = Bl - (blocker === "bluff" ? removed : 0);
+      if (Ve < 5 || Ble < 3) continue;
+      const e = Ble / (Ve + Ble);
+      const need = bet / (pot + 2 * bet);
+      if (Math.abs(e - need) * 100 < marginPP(diff) + 1) continue;
+      const call = e > need;
+      return choiceQ({
+        topic: "facing", topicLabel: "Facing a bet", title: "River bluff-catcher & blockers", diff,
+        scenario: `River, pot ${money(pot)}, facing ${money(bet)} (${sizePct}% pot). You hold a bluff-catcher: beats all his bluffs, loses to all value. His betting range: ${V} value combos vs ${Bl} bluff combos.` +
+          (blocker ? `\nYour hand blocks ${removed} ${blocker} combos (they cannot be in his range).` : "") +
+          `\nNeeded equity = ${bet}/${pot + 2 * bet} = ${(need * 100).toFixed(1)}%.`,
+        options: ACT_CALL, correctId: call ? "call" : "fold",
+        explanation: [`After blockers: ${Ve} value vs ${Ble} bluff combos, so your equity = ${Ble}/${Ve + Ble} = ${(e * 100).toFixed(1)}%.`,
+          blocker === "value" ? "Your card removed value combos - that blocker helps a caller." : blocker === "bluff" ? "Your card removed bluff combos - fewer bluffs to beat, that blocker hurts a caller." : "No blocker effect in this spot.",
+          `EV(call) = ${e.toFixed(2)} x ${pot + 2 * bet} - ${bet} = ${money(e * (pot + 2 * bet) - bet)} (rake-free).`],
+        formula: "e = bluff combos / (value + bluff combos)  |  call if e > B/(P+2B)",
+      });
+    }
+    return genRiverCatcher(diff);
+  }
+
+  function genFacingOverbet(diff) {
+    for (let k = 0; k < 400; k++) {
+      const { pot, bet, sizePct } = makePotBet(diff, [1, 1.25, 1.5, 2]);
+      const eB = pctToFrac(rand(70, 92), diff) / 1;         // equity vs bluffs
+      const eV = pctToFrac(rand(2, 35), diff);              // equity vs value (fraction from pctToFrac: already /100? pctToFrac returns fraction of percent input)
+      const eBf = eB; const eVf = eV;
+      const f = pctToFrac(rand(8, 65), diff);               // opponent bluff fraction
+      const e = f * eBf + (1 - f) * eVf;
+      const need = bet / (pot + 2 * bet);
+      if (Math.abs(e - need) * 100 < marginPP(diff)) continue;
+      const needF = clamp((need - eVf) / Math.max(0.05, eBf - eVf), 0, 1.5);
+      return choiceQ({
+        topic: "facing", topicLabel: "Facing a bet", title: "Facing an overbet", diff,
+        scenario: `River, pot ${money(pot)}, facing a ${money(bet)} overbet (${sizePct}% pot). You hold a medium pair: equity ${Math.round(eBf * 100)}% vs his bluffs, only ${Math.round(eVf * 100)}% vs his value. Estimate his betting range is ${Math.round(f * 100)}% bluffs.`,
+        options: ACT_CALL, correctId: e > need ? "call" : "fold",
+        explanation: [`Needed equity = ${bet}/${pot + 2 * bet} = ${(need * 100).toFixed(1)}%.`,
+          `Your equity = f x ${eBf.toFixed(2)} + (1-f) x ${eVf.toFixed(2)} = ${e.toFixed(2)} (${(e * 100).toFixed(1)}%).`,
+          `Break-even bluff share = ${(need * 100).toFixed(1)}% needs f >= ${(needF * 100).toFixed(0)}% bluffs - MDF assumes balance; your read of f decides.`],
+        formula: "e = f x e(bluffs) + (1-f) x e(value)  |  call if e > B/(P+2B)",
+      });
+    }
+    return genFacingOverbet(diff);
+  }
+
+  function genDrawImplied(diff) {
+    for (let k = 0; k < 400; k++) {
+      const { pot, bet, sizePct } = makePotBet(diff, [0.5, 2 / 3, 0.75, 1]);
+      const outs = randInt(6, 12);
+      const dirty = diff === 0 ? 0 : randInt(0, Math.min(3, outs - 5));
+      const clean = outs - dirty;
+      const hit = clean / 47;
+      const impliedOptions = [0, 0, 50, 100, 150, 200, 250];
+      const implied = Math.round(pick(impliedOptions) * (pot / 200 || 1) / 5) * 5;
+      const e = hit;
+      const ev = e * (pot + 2 * bet) - bet + e * implied;
+      if (Math.abs(ev) < marginEV(diff, pot)) continue;
+      const need = bet / (pot + 2 * bet) * 100;
+      return choiceQ({
+        topic: "facing", topicLabel: "Facing a bet", title: "Draw: implied odds", diff,
+        scenario: `Turn, pot ${money(pot)}, facing ${money(bet)} (${sizePct}% pot) with a draw. Gross outs: ${outs}${dirty ? `, but ${dirty} are dirty (complete a better hand for opponent)` : ""} -> ${clean} clean outs, hit by river approx ${Math.round(hit * 100)}%. Stacks are deep enough that ${implied ? `when you hit you expect to win an extra ${money(implied)} net on the river (villain pays off)` : "villain will not pay off when you hit (implied odds approx $0)"}.`,
+        options: ACT_CALL, correctId: ev > 0 ? "call" : "fold",
+        explanation: [`Raw price: need ${need.toFixed(1)}% equity; your hit chance is only ${Math.round(hit * 100)}%, raw EV = ${money(e * (pot + 2 * bet) - bet)}.`,
+          `Implied adjustment: + hit% x extra-won = ${hit.toFixed(2)} x ${implied} = ${money(hit * implied)}.`,
+          `Total approx EV = ${money(ev)}. ${dirty ? "Dirty outs were discounted before pricing - hit% is not the same as having the draw." : ""}`],
+        formula: "EV(call) approx e x (P+2B) - B + e x (implied extra won) - reverse-implied cost",
+      });
+    }
+    return genDrawImplied(diff);
+  }
+
+  // ---------- QUICK FORMULA generators ----------
+  function genBreakeven(diff) {
+    const { pot, bet, sizePct } = makePotBet(diff);
+    const mode = pick(["caller", "bluff", "mdf"]);
+    const b = bet / pot;
+    const conf = {
+      caller: { ans: b / (1 + 2 * b) * 100, ask: "What equity % do you need to call profitably (rake-free)?", f: "Caller needs e > B/(P+2B)" },
+      bluff: { ans: b / (1 + b) * 100, ask: "What fold equity % does this bet need to break even as a pure bluff?", f: "Bluff needs FE > B/(P+B)" },
+      mdf: { ans: 100 / (1 + b), ask: "What % of your range must you defend (MDF) so any-two bluffs cannot auto-profit?", f: "MDF = P/(P+B); max fold = B/(P+B)" },
+    }[mode];
+    return numericQ({
+      topic: "breakeven", topicLabel: "Quick formulas", title: "Break-even calculation", diff,
+      scenario: `Pot (before the bet) ${money(pot)}, bet ${money(bet)} (${sizePct}% pot).`,
+      prompt: conf.ask, answer: conf.ans, unit: "%", decimals: 1,
+      explanation: [`b = B/P = ${bet}/${pot} = ${b.toFixed(2)} (approx ${sizePct}% pot).`, `${conf.f}: ${conf.ans.toFixed(1)}%.`],
+      formula: conf.f,
+    });
+  }
+
+  function genEVCalc(diff) {
+    const q = chance(0.5) ? genPureBluff(diff) : genPotOddsCall(diff);
+    q.topic = "breakeven"; q.topicLabel = "Quick formulas";
+    return q;
+  }
+
+  // ---------- BOARD ANATOMY ----------
+  const RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "T", "J", "Q", "K", "A"];
+  const SUITS = ["s", "h", "d", "c"];
+  function cardsStr(cards) { return cards.map((c) => c.r + c.s).join("-"); }
+  function uniqRanks(exclude, n, lo, hi) {
+    const pool = RANKS.map((r, i) => i).filter((i) => i >= lo && i <= hi && !exclude.includes(i));
+    return shuffle(pool).slice(0, n);
+  }
+  function genBoard(diff) {
+    const kind = pick(["dryHigh", "wetConnected", "broadway", "lowDry", "pairedHigh", "monotone", "turnCard"]);
+    const ctx = pick(["Button raised, BB called", "CO raised, BB called", "HJ raised, SB called"]);
+    const opts3 = [
+      { id: "raiser", label: "Preflop raiser" },
+      { id: "caller", label: "Caller / defender" },
+      { id: "mixed", label: "Mixed - depends on specific combos" },
+    ];
+    function mk(correctId, scenario, why) {
+      return choiceQ({
+        topic: "board", topicLabel: "Board anatomy", title: "Board anatomy", diff,
+        scenario, options: opts3, correctId,
+        explanation: [why], formula: "Range advantage = more equity overall  |  Nut advantage = more of the strongest combos",
+      });
+    }
+    if (kind === "dryHigh") {
+      const hi = randInt(11, 12); // Q/K
+      const lows = uniqRanks([hi], 2, 1, 6);
+      const suits = shuffle(SUITS.slice());
+      const cards = [{ r: RANKS[hi], s: suits[0] }, { r: RANKS[lows[0]], s: suits[1] }, { r: RANKS[lows[1]], s: suits[2] }];
+      return mk("raiser", `Flop ${cardsStr(cards)} (dry, high, rainbow). ${ctx}. Who does this flop favour?`,
+        "Dry high rainbow favours the raiser: overcards and AA/KK/AK-type combos live in opening ranges; the caller folds most weak pairs/draws. Small wide c-bet spot (#3).");
+    }
+    if (kind === "wetConnected") {
+      const start = randInt(5, 9);
+      const suits = [SUITS[randInt(0, 3)], SUITS[randInt(0, 3)]];
+      const cards = [0, 1, 2].map((i) => ({ r: RANKS[start + i], s: i < 2 ? suits[0] : SUITS[(suits.indexOf(suits[0]) + 1) % 4] }));
+      return mk("caller", `Flop ${cardsStr(cards)} (wet, connected, two-tone). ${ctx}, defender is in the blinds. Who does this flop favour?`,
+        "Wet connected boards favour the caller/defender: suited connectors, small pairs and straight/flush draws concentrate in calling ranges; the raiser is capped on many straights. Bet polar/check more, float and raise draws as defender.");
+    }
+    if (kind === "broadway") {
+      const start = randInt(9, 10); // T-J-Q or J-Q-K... K-A via 10=Q start gives Q-K-A (indices 10,11,12)
+      const suits = shuffle(SUITS.slice());
+      const cards = [0, 1, 2].map((i) => ({ r: RANKS[start + i], s: suits[i] }));
+      return mk("raiser", `Flop ${cardsStr(cards)} (broadway coordinated). ${ctx}. Who does this flop favour?`,
+        "Broadway coordinated boards favour the raiser: straights and top pairs concentrate in opening ranges, the caller has fewer broadway combos after calling preflop.");
+    }
+    if (kind === "lowDry") {
+      const lows = uniqRanks([], 3, 0, 5).sort((a, b) => a - b);
+      const suits = shuffle(SUITS.slice());
+      const cards = lows.map((r, i) => ({ r: RANKS[r], s: suits[i] }));
+      return mk("caller", `Flop ${cardsStr(cards)} (low, dry, rainbow). ${ctx}, defender in BB. Who does this flop favour?`,
+        "Low dry boards favour the BB/caller relatively: the BB defends low pairs, weak aces and wheel-ish hands; the raiser's high-card range misses often. Bettor should check back / bet small and polar.");
+    }
+    if (kind === "pairedHigh") {
+      const pr = pick([11, 12]); const k = randInt(2, 7);
+      const s1 = SUITS[randInt(0, 3)]; let s2 = SUITS[randInt(0, 3)]; if (s2 === s1) s2 = SUITS[(SUITS.indexOf(s1) + 1) % 4];
+      const cards = [{ r: RANKS[pr], s: s1 }, { r: RANKS[pr], s: s2 }, { r: RANKS[k], s: SUITS[randInt(0, 3)] }];
+      return mk("raiser", `Flop ${cardsStr(cards)} (paired high). ${ctx}. Who does this flop favour?`,
+        "Paired-high boards favour the raiser: board trips go to whoever holds a pocket pair / AK-type combos, which sit far more in the raising range than the calling range.");
+    }
+    if (kind === "monotone") {
+      const s = pick(SUITS); const rs = uniqRanks([], 3, 2, 12);
+      const cards = rs.map((r) => ({ r: RANKS[r], s }));
+      return mk("mixed", `Flop ${cardsStr(cards)} (monotone - three of one suit). ${ctx}. Who does this flop favour?`,
+        "Monotone is mixed: the caller has more flush draws, the raiser often has more nut-flush combos (suited broadway raises). Advantage splits by flush rank - play polar, do not range-bet big.");
+    }
+    // turnCard subtype
+    const sub = pick(["aceTurn", "brickTurn", "straightTurn"]);
+    if (sub === "aceTurn") {
+      return mk("raiser", `Flop K-7-2 rainbow, turn A (overcard). You were the preflop raiser and c-bet the flop; BB called. Who gained most on the turn?`,
+        "The ace turn spikes the raiser's range (AA/AK/AQ combos the caller rarely has) - a barrel card (spot #8). His pairs without an ace lose relative value.");
+    }
+    if (sub === "straightTurn") {
+      return mk("caller", `Flop 9-8-2, turn 7 (completes straights using T/J). ${ctx}; defender calls preflop with suited connectors. Who gained most on the turn?`,
+        "Straight-completing turns favour the side with connectors in range - typically the BB caller who defends suited connectors/gappers. Second-nut straights and overpairs freeze.");
+    }
+    return mk("raiser", `Flop K-7-2 rainbow, turn 3 (brick: low, disconnected, completes nothing). You c-bet as raiser, BB called. Who gained on the turn?`,
+      "Nobody improved - draws miss and the caller's range stays capped, so the previous bettor/range leader gains relative fold equity. A barrel/probe card (spots #5/#8), if your sizing needs only modest folds.");
+  }
+
+  // ---------- AUTO-PROFIT spots ----------
+  function genAutoProfit(diff) {
+    const spots = [
+      {
+        street: "Flop / checked-to spots", correct: "Bet 25-33% pot with (near) your whole range",
+        scenario: (pot) => `Flop, pot ${money(pot)}. Preflop raiser checked to ${pick(POS)}; opponent (BB) checks again on a dry high board that favours your range. His likely holdings: weak pairs, ace-high, missed draws.`,
+        why: "Spot #1: small bet needs only 20-25% folds; a capped checking range folds far more. Even your weakest bluff profits.",
+      },
+      {
+        street: "River", correct: "Lead a small river bet (25-33% pot) instead of checking",
+        scenario: (pot) => `River, pot ${money(pot)}, checked to you twice. Your medium pair beats his bluffs but cannot call a big bet if you check and he bets.`,
+        why: "Spot #2: seizing the small-bet FE math denies him a big bluff and flips a likely check-fold into a small bet.",
+      },
+      {
+        street: "Flop", correct: "Range c-bet 25-33% pot with (near) 100% of your range",
+        scenario: (pot) => `Flop ${pick(["A-9-3 rainbow", "K-7-2 rainbow", "Q-8-4 dry"])} , pot ${money(pot)}. You raised preflop ${pick(POS)}; BB called. Board smashes your opening range (range + nut advantage).`,
+        why: "Spot #3: at 33% pot he can fold at most 25% (MDF) before bluffs auto-profit, yet his calling range folds far more than that here.",
+      },
+      {
+        street: "River", correct: "Overbet 125-200% pot (polar: nuts + blocker bluffs only)",
+        scenario: (pot) => `River brick, pot ${money(pot)}. Opponent check-called flop and turn with a capped range (weak pairs / missed draws). You hold the nuts or a blocker-rich bluff; nothing in between.`,
+        why: "Spot #4: at 150% pot he needs 37.5% equity to call - his bluff-catchers rarely have it vs your polar range, so he over-folds.",
+      },
+      {
+        street: "Turn", correct: "Probe bet 33-50% pot (value + semi-bluffs)",
+        scenario: (pot) => `Turn brick, pot ${money(pot)}. Opponent c-bet small on the flop, turn changed nothing for his range and helps your checking range.`,
+        why: "Spot #5: his range is capped and he faces a fresh FE decision; you need only 25-33% folds at these sizes.",
+      },
+      {
+        street: "Any street facing a bet (best on flop vs small c-bets)", correct: "Defend wide: call with pairs/draws/backdoors, raise strong draws & value",
+        scenario: (pot) => `Pot ${money(pot)}, opponent bets only 25% pot (${money(pot * 0.25)}). You hold a weak pair / ace with backdoors (approx 30% equity vs his betting range).`,
+        why: "Spot #6: at this price you need only 16.7% equity and MDF says defend 80% - auto-folding donates auto-profit bluffs.",
+      },
+    ];
+    const sp = pick(spots);
+    const pot = pick(POTS);
+    const wrongs = [
+      "Bet pot (100%) with your whole range",
+      "Overbet 200% pot with everything",
+      "Check back and give up",
+      "Fold everything except premium hands",
+      "Bet 75% pot only with the nuts, check everything else",
+    ].filter((w) => w !== sp.correct);
+    const options = shuffle([{ id: "ok", label: sp.correct, correct: true }].concat(shuffle(wrongs).slice(0, 3).map((w, i) => ({ id: "w" + i, label: w, correct: false }))));
+    return {
+      topic: "autoprofit", topicLabel: "Auto-profit spots", title: "Auto-profit spot?", level: LEVELS[diff],
+      scenario: `Street: ${sp.street}.\n` + sp.scenario(pot), type: "choice", options,
+      correctId: "ok", explanation: [sp.why], formula: "Auto-profit: opponent must fold/continue beyond break-even (p.1 master table)",
+      _correctLabel: sp.correct,
+    };
+  }
+
+  // ---------- MDA micros ----------
+  function genMDA(diff) {
+    if (chance(0.3)) { // defence variant
+      for (let k = 0; k < 200; k++) {
+        const { pot, bet, sizePct } = makePotBet(diff, [0.75, 1, 1.25, 1.5]);
+        const bluffShare = pctToFrac(rand(6, 30), diff);
+        const e = bluffShare; // catcher beats bluffs, loses to value
+        const need = bet / (pot + 2 * bet);
+        if (Math.abs(e - need) * 100 < marginPP(diff)) continue;
+        return choiceQ({
+          topic: "mda", topicLabel: "MDA micros <25NL", title: "MDA: river defence at micros", diff,
+          scenario: `NL10 ($10NL). River, pot ${money(pot)}, unknown pool opponent bets ${money(bet)} (${sizePct}% pot). MDA pool data: pool river bets at micros are value-heavy - only approx ${Math.round(bluffShare * 100)}% bluffs. Your pair beats bluffs, loses to value.`,
+          options: ACT_CALL, correctId: e > need ? "call" : "fold",
+          explanation: [`Needed equity = ${(need * 100).toFixed(1)}%; your equity approx = bluff share = ${Math.round(e * 100)}% (MDA tendency, p.7).`,
+            `Pool river under-bluffing means folding more than MDF here is correct - hero calls bleed rake at <25NL.`],
+          formula: "e approx bluff share of betting range  |  call if e > B/(P+2B)",
+        });
+      }
+    }
+    for (let k = 0; k < 300; k++) {
+      const street = pick(["flop", "turn", "river"]);
+      const segment = pick(["unknown pool", "unknown pool", "unknown pool", "calling station", "tight over-folder"]);
+      let poolFold;
+      if (segment === "calling station") poolFold = rand(5, 35);
+      else if (segment === "tight over-folder") poolFold = rand(45, 85);
+      else poolFold = street === "flop" ? rand(12, 32) : street === "turn" ? rand(32, 58) : rand(55, 78);
+      poolFold = Math.round(poolFold);
+      const { pot, bet, sizePct } = makePotBet(diff, [1 / 3, 0.5, 0.75, 1, 1.5]);
+      const be = bet / (pot + bet) * 100;
+      const gap = poolFold - be;
+      if (Math.abs(gap) < marginPP(diff) + 2) continue;
+      if (chance(0.3)) {
+        return numericQ({
+          topic: "mda", topicLabel: "MDA micros <25NL", title: "MDA exploit gap", diff,
+          scenario: `NL25 or below. ${street === "flop" ? "Flop" : street === "turn" ? "Turn" : "River"}: pot ${money(pot)}, you consider a ${money(bet)} bluff (${sizePct}% pot) vs ${segment}. Pool fold frequency to this size: ${poolFold}%.`,
+          prompt: "Exploit gap in percentage points (pool fold% minus break-even FE%)", answer: gap, unit: "pp", decimals: 0,
+          explanation: [`Break-even FE = B/(P+B) = ${bet}/${pot + bet} = ${be.toFixed(1)}%.`, `Gap = ${poolFold}% - ${be.toFixed(1)}% = ${gap.toFixed(0)}pp. ${gap > 0 ? "Positive: bluffs auto-profit vs this pool/segment." : "Negative: pool calls too much - bluff less, value bet more."}`],
+          formula: "MDA exploit gap = pool fold% - B/(P+B)",
+        });
+      }
+      return choiceQ({
+        topic: "mda", topicLabel: "MDA micros <25NL", title: "MDA bluff decision", diff,
+        scenario: `NL25 or below, ${street}. Pot ${money(pot)}, considering a ${money(bet)} bluff (${sizePct}% pot, no equity). Opponent: ${segment}. ${segment.includes("station") ? "He rarely folds any street." : segment.includes("over-folder") ? "He folds turn/river to pressure." : "Use pool tendencies for this street."} Pool fold frequency to this size: approx ${poolFold}%.`,
+        options: ACT_BET, correctId: gap > 0 ? "bet" : "check",
+        explanation: [`Break-even FE = ${be.toFixed(1)}%; pool folds ${poolFold}% -> gap ${gap.toFixed(0)}pp.`,
+          segment.includes("station") ? "Segment overrides pool average: stations under-fold, so turn bluff EV down / value-bet instead." : "At micros the fold gap widens flop -> turn -> river (p.7); check the street before bluffing."],
+        formula: "Exploit gap = pool fold% - B/(P+B)  (>0: bluff)",
+      });
+    }
+    return genMDA(diff);
+  }
+
+  // ---------- dispatcher ----------
+  const TOPIC_GENERATORS = {
+    betting: [genPureBluff, genSemiBluff, genValueSizing],
+    facing: [genPotOddsCall, genMDFDefence, genRiverCatcher, genFacingOverbet, genDrawImplied],
+    breakeven: [genBreakeven, genEVCalc],
+    board: [genBoard],
+    autoprofit: [genAutoProfit],
+    mda: [genMDA],
+  };
+  const TOPIC_LABELS = { betting: "Betting", facing: "Facing a bet", breakeven: "Quick formulas", board: "Board anatomy", autoprofit: "Auto-profit spots", mda: "MDA micros <25NL" };
+
+  function createQuestion(settings) {
+    const topics = (settings.topics || []).filter((t) => TOPIC_GENERATORS[t]);
+    const diff = clamp(settings.difficulty || 0, 0, 2);
+    const topic = topics.length ? pick(topics) : pick(Object.keys(TOPIC_GENERATORS));
+    const gen = pick(TOPIC_GENERATORS[topic]);
+    const q = gen(diff);
+    q.topicLabel = TOPIC_LABELS[q.topic] || q.topicLabel;
+    return q;
+  }
+
+  function checkNumeric(q, value) {
+    return Math.abs(value - q.answer) <= q.tolerance;
+  }
+
+  const api = { createQuestion, TOPIC_GENERATORS, LEVELS };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  global.PokerTrainer = api;
+
+  // ---------- UI (browser only) ----------
+  if (typeof document === "undefined") return;
+  document.addEventListener("DOMContentLoaded", () => {
+    const $ = (id) => document.getElementById(id);
+    const settingsView = $("settingsView"), quizView = $("quizView");
+    const els = {
+      topicChecks: () => Array.from(document.querySelectorAll("input[name=topic]:checked")).map((c) => c.value),
+      diff: () => Number(document.querySelector("input[name=diff]:checked")?.value || 0),
+      length: () => document.querySelector("input[name=length]:checked")?.value || "endless",
+    };
+    let session = null; // {total, answered, correct, streak, best, q}
+    const statsKey = "pokerTrainerStatsV1";
+    let stats = {};
+    try { stats = JSON.parse(localStorage.getItem(statsKey) || "{}"); } catch (e) { stats = {}; }
+    function saveStats() { try { localStorage.setItem(statsKey, JSON.stringify(stats)); } catch (e) {} renderStats(); }
+    function renderStats() {
+      const box = $("statsBox"); if (!box) return;
+      const rows = Object.entries(TOPIC_LABELS).map(([k, label]) => {
+        const s = stats[k] || { asked: 0, correct: 0 };
+        const pct = s.asked ? Math.round(100 * s.correct / s.asked) : 0;
+        return `<div class="statRow"><span>${label}</span><span class="barWrap"><span class="bar" style="width:${pct}%"></span></span><b>${s.correct}/${s.asked}</b></div>`;
+      }).join("");
+      const tot = Object.values(stats).reduce((a, s) => ({ asked: a.asked + (s.asked || 0), correct: a.correct + (s.correct || 0) }), { asked: 0, correct: 0 });
+      box.innerHTML = `<h3>Your training stats <small>(saved locally)</small></h3><p>${tot.correct}/${tot.asked} correct overall</p>${rows}`;
+    }
+
+    function nextQuestion() {
+      const settings = { topics: els.topicChecks(), difficulty: els.diff() };
+      session.q = createQuestion(settings);
+      session.answeredFlag = false;
+      renderQuestion();
+    }
+    function renderQuestion() {
+      const q = session.q;
+      $("qTopic").textContent = `${q.topicLabel} · ${q.level}`;
+      $("qTitle").textContent = q.title;
+      $("qScenario").textContent = q.scenario;
+      $("feedback").classList.add("hidden");
+      $("nextBtn").classList.add("hidden");
+      $("nextBtn").textContent = isEnd() ? "Finish session" : "Next question";
+      const prog = $("progressText");
+      prog.textContent = session.total ? `Question ${Math.min(session.answered + 1, session.total)} of ${session.total} · Score ${session.correct}/${session.answered} · Streak ${session.streak}` : `Endless · Score ${session.correct}/${session.answered} · Streak ${session.streak}`;
+      $("progressBar").style.width = session.total ? `${Math.round(100 * session.answered / session.total)}%` : "0%";
+      const ans = $("answerArea"); ans.innerHTML = "";
+      if (q.type === "choice") {
+        q.options.forEach((o, i) => {
+          const b = document.createElement("button");
+          b.className = "optBtn"; b.dataset.id = o.id;
+          b.innerHTML = `<span class="key">${i + 1}</span><span></span>`;
+          b.querySelector("span:last-child").textContent = o.label;
+          b.addEventListener("click", () => answerChoice(o.id));
+          ans.appendChild(b);
+        });
+      } else {
+        const wrap = document.createElement("div"); wrap.className = "numWrap";
+        wrap.innerHTML = `<label for="numInput">${""}</label>`;
+        const input = document.createElement("input");
+        input.id = "numInput"; input.type = "number"; input.step = "any"; input.inputMode = "decimal";
+        input.placeholder = q.unit === "%" ? "e.g. 25 (%)" : q.unit === "pp" ? "e.g. -5 (pp)" : "e.g. -12 ($)";
+        const btn = document.createElement("button"); btn.className = "primaryBtn"; btn.textContent = "Check answer";
+        btn.addEventListener("click", answerNumeric);
+        input.addEventListener("keydown", (e) => { if (e.key === "Enter") answerNumeric(); });
+        wrap.querySelector("label").textContent = q.prompt;
+        wrap.appendChild(input); wrap.appendChild(btn);
+        ans.appendChild(wrap);
+        setTimeout(() => input.focus(), 50);
+      }
+    }
+    function isEnd() { return session.total && session.answered >= session.total; }
+    function record(ok) {
+      const k = session.q.topic;
+      stats[k] = stats[k] || { asked: 0, correct: 0 };
+      stats[k].asked++; if (ok) stats[k].correct++;
+      session.answered++; if (ok) { session.correct++; session.streak++; session.best = Math.max(session.best || 0, session.streak); } else session.streak = 0;
+      saveStats();
+    }
+    function showFeedback(ok, detail) {
+      const q = session.q;
+      const fb = $("feedback"); fb.classList.remove("hidden");
+      fb.className = ok ? "feedback ok" : "feedback bad";
+      fb.innerHTML = `<h3>${ok ? "Correct ✓" : "Not quite ✗"}</h3><p>${detail || ""}</p><ul>${q.explanation.map((s) => `<li></li>`).join("")}</ul><p class="formulaLine"></p>`;
+      fb.querySelectorAll("li").forEach((li, i) => { li.textContent = q.explanation[i]; });
+      fb.querySelector(".formulaLine").textContent = "Formula: " + q.formula;
+      $("nextBtn").classList.remove("hidden");
+      $("nextBtn").textContent = isEnd() ? "Finish session" : "Next question →";
+      $("progressText").textContent = `Score ${session.correct}/${session.answered} · Streak ${session.streak} · Best ${session.best || session.streak}`;
+      $("progressBar").style.width = session.total ? `${Math.round(100 * session.answered / session.total)}%` : "0%";
+    }
+    function answerChoice(id) {
+      if (session.answeredFlag) return; session.answeredFlag = true;
+      const q = session.q; const ok = id === q.correctId;
+      document.querySelectorAll(".optBtn").forEach((b) => {
+        b.disabled = true;
+        if (b.dataset.id === q.correctId) b.classList.add("correct");
+        else if (b.dataset.id === id) b.classList.add("wrong");
+      });
+      record(ok);
+      showFeedback(ok, ok ? "" : "Correct answer: " + (q.options.find((o) => o.correct) || {}).label);
+    }
+    function answerNumeric() {
+      if (session.answeredFlag) return;
+      const v = parseFloat($("numInput").value);
+      if (Number.isNaN(v)) { $("numInput").focus(); return; }
+      session.answeredFlag = true;
+      const q = session.q; const ok = checkNumeric(q, v);
+      record(ok);
+      const fmt = (n) => (q.decimals ? n.toFixed(q.decimals) : Math.round(n)) + (q.unit === "$" ? "" : q.unit);
+      showFeedback(ok, ok ? `Your answer ${fmt(v)} vs correct ${fmt(q.answer)} (tolerance ±${q.tolerance.toFixed(1)}${q.unit === "$" ? "$" : q.unit}).` : `You answered ${fmt(v)}; correct answer is ${fmt(q.answer)} (tolerance ±${q.tolerance.toFixed(1)}${q.unit === "$" ? "$" : q.unit}).`);
+    }
+    function finish() {
+      quizView.classList.add("hidden"); settingsView.classList.remove("hidden");
+      const done = $("sessionSummary");
+      if (done && session) done.textContent = `Last session: ${session.correct}/${session.answered} correct · best streak ${session.best || 0}. Pick topics and train again — every question is newly generated.`;
+    }
+
+    $("startBtn").addEventListener("click", () => {
+      if (!els.topicChecks().length) { alert("Choose at least one topic to practice."); return; }
+      const len = els.length();
+      session = { total: len === "endless" ? 0 : Number(len), answered: 0, correct: 0, streak: 0, best: 0, q: null, answeredFlag: false };
+      settingsView.classList.add("hidden"); quizView.classList.remove("hidden");
+      nextQuestion();
+    });
+    $("nextBtn").addEventListener("click", () => { if (isEnd()) finish(); else nextQuestion(); });
+    $("quitBtn").addEventListener("click", finish);
+    document.addEventListener("keydown", (e) => {
+      if (quizView.classList.contains("hidden") || !session || !session.q || session.q.type !== "choice" || session.answeredFlag) return;
+      const n = Number(e.key);
+      if (n >= 1 && n <= session.q.options.length) answerChoice(session.q.options[n - 1].id);
+    });
+    // presets
+    document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => {
+      const v = b.dataset.preset;
+      document.querySelectorAll("input[name=topic]").forEach((c) => { c.checked = v === "all" ? true : c.value === v; });
+    }));
+    renderStats();
+  });
+})(typeof window !== "undefined" ? window : globalThis);

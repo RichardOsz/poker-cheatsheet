@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hold'em Poker Math Trainer</title>
+<meta name="description" content="Procedurally generated poker math practice: betting, facing bets, board anatomy, auto-profit spots and micro-stakes MDA.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>Hold'em Poker Math Trainer</h1>
+    <p>Every question is generated in place from new random numbers &mdash; there is no fixed exercise list. Companion to the cheatsheet PDF.</p>
+  </div>
+</header>
+
+<main>
+  <!-- SETTINGS -->
+  <section id="settingsView" class="card">
+    <h2>Choose what to practice</h2>
+    <p class="hint">Tick any combination. Questions are generated fresh each time from those topics.</p>
+
+    <div class="presetRow">
+      <button type="button" data-preset="all">All topics</button>
+      <button type="button" data-preset="betting">Only betting</button>
+      <button type="button" data-preset="facing">Only facing a bet</button>
+      <button type="button" data-preset="board">Only board anatomy</button>
+      <button type="button" data-preset="mda">Only MDA micros</button>
+    </div>
+
+    <fieldset>
+      <legend>Topics</legend>
+      <label><input type="checkbox" name="topic" value="betting" checked> <b>Betting</b> <span>pure bluffs, semi-bluffs, value sizing (Part A)</span></label>
+      <label><input type="checkbox" name="topic" value="facing" checked> <b>Facing a bet</b> <span>pot odds, MDF, river catchers, overbets, draws (Part B)</span></label>
+      <label><input type="checkbox" name="topic" value="breakeven" checked> <b>Quick formulas</b> <span>break-even % and EV calculations (p.1)</span></label>
+      <label><input type="checkbox" name="topic" value="board" checked> <b>Board anatomy</b> <span>who does this board favour? (p.4)</span></label>
+      <label><input type="checkbox" name="topic" value="autoprofit" checked> <b>Auto-profit spots</b> <span>spot #1&ndash;#6 with street labels (p.5)</span></label>
+      <label><input type="checkbox" name="topic" value="mda" checked> <b>MDA micros &lt;25NL</b> <span>pool fold gaps by street + segments (p.7)</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Difficulty</legend>
+      <label><input type="radio" name="diff" value="0"> <b>Beginner</b> <span>round numbers, clear margins from break-even</span></label>
+      <label><input type="radio" name="diff" value="1" checked> <b>Intermediate</b> <span>all bet sizes, tighter margins</span></label>
+      <label><input type="radio" name="diff" value="2"> <b>Expert</b> <span>blockers, dirty outs, close decisions</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Session length</legend>
+      <label><input type="radio" name="length" value="10"> 10 questions</label>
+      <label><input type="radio" name="length" value="20" checked> 20 questions</label>
+      <label><input type="radio" name="length" value="30"> 30 questions</label>
+      <label><input type="radio" name="length" value="endless"> Endless</label>
+    </fieldset>
+
+    <button id="startBtn" class="primaryBtn big">Start training &rarr;</button>
+    <p id="sessionSummary" class="hint"></p>
+    <div id="statsBox"></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quizView" class="card hidden">
+    <div class="quizHead">
+      <span id="qTopic" class="pill"></span>
+      <button id="quitBtn" type="button" class="ghostBtn">End session</button>
+    </div>
+    <div class="progressWrap"><div id="progressBar"></div></div>
+    <p id="progressText" class="hint"></p>
+    <h2 id="qTitle"></h2>
+    <p id="qScenario" class="scenario"></p>
+    <div id="answerArea"></div>
+    <div id="feedback" class="feedback hidden"></div>
+    <button id="nextBtn" class="primaryBtn hidden">Next question &rarr;</button>
+    <p class="hint">Keyboard: press <b>1&ndash;4</b> to answer multiple choice.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Formulas mirror the cheatsheet: caller needs <b>e &gt; B/(P+2B)</b> · bluff needs <b>FE &gt; B/(P+B)</b> · <b>MDF = P/(P+B)</b>. Runs entirely in your browser &mdash; no account, no server, progress saved in local storage only.</p>
+  <p>Local: <code>python3 -m http.server 8000</code> in this folder, then open <code>http://localhost:8000</code>. Deploy free: drag this folder onto Netlify Drop, or push to GitHub Pages / Vercel (static). See README.md.</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
