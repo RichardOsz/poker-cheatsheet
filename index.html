@@ -29,6 +29,7 @@
       <button type="button" data-preset="board">Only board anatomy</button>
       <button type="button" data-preset="mda">Only MDA micros</button>
       <button type="button" data-preset="ggrush">Only GG Rush NL5/10</button>
+      <button type="button" data-preset="preflop">Only preflop by position</button>
     </div>
 
     <fieldset>
@@ -40,6 +41,17 @@
       <label><input type="checkbox" name="topic" value="autoprofit" checked> <b>Auto-profit spots</b> <span>spot #1&ndash;#6 with street labels (p.5)</span></label>
       <label><input type="checkbox" name="topic" value="mda" checked> <b>MDA micros &lt;25NL</b> <span>pool fold gaps by street + segments (p.7)</span></label>
       <label><input type="checkbox" name="topic" value="ggrush"> <b>GG Rush NL5/NL10</b> <span>GG rake fee/cap decisions + preflop RFI/3-bet ranges, 100bb (addendum)</span></label>
+      <label><input type="checkbox" name="topic" value="preflop" checked> <b>Preflop by position</b> <span>seat-vs-seat matrix: RFI, vs RFI (3-bet/call/fold), facing a 3-bet (PDF pp.14&ndash;17)</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Preflop hero positions <small>(applies to the Preflop topic)</small></legend>
+      <label><input type="checkbox" name="heropos" value="UTG" checked> UTG</label>
+      <label><input type="checkbox" name="heropos" value="HJ" checked> HJ</label>
+      <label><input type="checkbox" name="heropos" value="CO" checked> CO</label>
+      <label><input type="checkbox" name="heropos" value="BTN" checked> BTN</label>
+      <label><input type="checkbox" name="heropos" value="SB" checked> SB</label>
+      <label><input type="checkbox" name="heropos" value="BB" checked> BB</label>
     </fieldset>
 
     <fieldset>

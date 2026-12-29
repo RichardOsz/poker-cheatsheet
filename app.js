@@ -617,6 +617,160 @@
     return genGG3Bet(diff);
   }
 
+
+  // ---------- PREFLOP BY POSITION (mirrors PDF playbook pp.14-17) ----------
+  const RV = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "T": 10, "J": 11, "Q": 12, "K": 13, "A": 14 };
+  const RC = { 2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "T", 11: "J", 12: "Q", 13: "K", 14: "A" };
+  const handKeyOf = (hi, lo, suited) => hi === lo ? RC[hi] + RC[lo] : RC[hi] + RC[lo] + (suited ? "s" : "o");
+  function expandToken(tok) {
+    const out = new Set();
+    const addPair = (v) => out.add(RC[v] + RC[v]);
+    const addHand = (hi, lo, s) => { if (lo < hi) out.add(handKeyOf(hi, lo, s)); };
+    if (tok.includes("-")) {
+      const [a, b] = tok.split("-");
+      if (a.length === 2 && a[0] === a[1] && b.length === 2 && b[0] === b[1]) {
+        for (let v = Math.min(RV[a[0]], RV[b[0]]); v <= Math.max(RV[a[0]], RV[b[0]]); v++) addPair(v);
+        return out;
+      }
+      // suited/offsuit ace range, e.g. A2s-A9s, A2s-AKs, A2o-A7o
+      const hi = RV[a[0]], s = a[2] === "s";
+      for (let lo = Math.min(RV[a[1]], RV[b[1]]); lo <= Math.max(RV[a[1]], RV[b[1]]); lo++) addHand(hi, lo, s);
+      return out;
+    }
+    if (tok.endsWith("+")) {
+      const base = tok.slice(0, -1);
+      if (base.length === 2 && base[0] === base[1]) { for (let v = RV[base[0]]; v <= 14; v++) addPair(v); return out; }
+      if (base.length === 2) { const hi = RV[base[0]]; for (let lo = RV[base[1]]; lo < hi; lo++) { addHand(hi, lo, true); addHand(hi, lo, false); } return out; }
+      const hi = RV[base[0]], s = base[2] === "s";
+      for (let lo = RV[base[1]]; lo < hi; lo++) addHand(hi, lo, s);
+      return out;
+    }
+    if (tok.length === 2 && tok[0] === tok[1]) { addPair(RV[tok[0]]); return out; }
+    if (tok.length === 2) { addHand(RV[tok[0]], RV[tok[1]], true); addHand(RV[tok[0]], RV[tok[1]], false); return out; }
+    addHand(RV[tok[0]], RV[tok[1]], tok[2] === "s");
+    return out;
+  }
+  function expandRows(rows) {
+    const sets = {};
+    for (const [k, v] of Object.entries(rows)) {
+      sets[k] = {
+        top: new Set(v.top.flatMap((x) => [...expandToken(x)])),
+        call: new Set(v.call.flatMap((x) => [...expandToken(x)])),
+        topTokens: v.top, callTokens: v.call,
+      };
+    }
+    return sets;
+  }
+  const RFI_SETS = expandRows({
+    UTG: { top: ["99+", "AK", "AQ", "AJs", "A2s-AKs", "KQs"], call: [] },
+    HJ: { top: ["77+", "ATs+", "A2s-AKs", "AK", "AQ", "KQs", "KJs", "QJs", "JTs", "98s"], call: [] },
+    CO: { top: ["22+", "A2s-AKs", "ATo+", "K9s+", "KTo+", "Q9s+", "QTo", "J9s+", "T9s", "98s", "87s", "76s", "65s"], call: [] },
+    BTN: { top: ["22+", "A2s-AKs", "A8o+", "K7s+", "K9o+", "Q9s+", "Q9o", "J8s+", "J9o", "T8s+", "T9o", "98s", "87s", "76s", "65s", "54s"], call: [] },
+    SB: { top: ["22+", "A2s-AKs", "A8o+", "K9s+", "KJo+", "Q9s+", "QTo+", "J9s+", "T9s", "98s", "87s", "76s", "65s"], call: [] },
+  });
+  const VS_RFI_SETS = expandRows({
+    "HJ>UTG": { top: ["QQ+", "AK"], call: ["JJ", "TT", "99", "AQs", "AQo", "KQs"] },
+    "CO>UTG": { top: ["QQ+", "AK", "AQs"], call: ["JJ", "TT", "99", "88", "AQo", "AJs", "KQs"] },
+    "CO>HJ": { top: ["TT+", "AQ+", "AK"], call: ["99-22", "A2s-A9s", "AJs", "ATs", "KQs", "KJs", "QJs", "JTs", "98s"] },
+    "BTN>UTG": { top: ["TT+", "AQ+", "AK"], call: ["99-22", "AJs", "ATs", "A9s", "A8s", "KQs", "KJs", "QJs", "JTs", "T9s", "98s", "87s", "76s"] },
+    "BTN>HJ": { top: ["99+", "AQs+", "AK", "AQo", "ATs"], call: ["88-22", "A2s-A9s", "KJs", "KTs", "QJs", "QTs", "JTs", "J9s", "T9s", "98s", "87s", "76s", "65s"] },
+    "BTN>CO": { top: ["88+", "A8s+", "ATo+", "K9s+", "KTo+", "Q9s+", "J9s+", "T9s", "98s"], call: ["77-22", "A2s-A7s", "K7s", "K8s", "Q8s", "J7s", "J8s", "T8s", "87s", "76s", "65s", "54s"] },
+    "SB>UTG": { top: ["QQ+", "AK"], call: ["JJ", "TT", "AQs"] },
+    "SB>HJ": { top: ["QQ+", "AK", "AQs"], call: ["JJ", "TT", "99"] },
+    "SB>CO": { top: ["TT+", "AQ+", "AK"], call: ["99-77", "AJs"] },
+    "SB>BTN": { top: ["88+", "AQs+", "AK", "AQo", "ATs", "KQs", "A2s-A5s"], call: ["77-22", "A6s-A9s", "KJs", "QJs", "JTs", "98s"] },
+    "BB>UTG": { top: ["QQ+", "AK"], call: ["JJ", "TT", "99", "AQs"] },
+    "BB>HJ": { top: ["TT+", "AQ+", "AK"], call: ["99-77", "AJs", "KQs"] },
+    "BB>CO": { top: ["99+", "ATs+", "AQo+", "AK", "KQs", "A2s-A5s"], call: ["88-22", "A6s-A9s", "KJs", "KTs", "QJs", "QTs", "JTs", "J9s", "T9s", "98s", "87s", "76s"] },
+    "BB>BTN": { top: ["77+", "A8s+", "ATo+", "K9s+", "KTo+", "Q9s+", "J9s+", "T9s", "98s", "A2s-A5s"], call: ["66-22", "A6s-A7s", "K7s", "K8s", "Q7s", "Q8s", "J7s", "J8s", "T8s", "87s", "76s", "65s", "54s"] },
+    "BB>SB": { top: ["22+", "A2s-AKs", "A8o+", "K9s+", "KTo+", "Q9s+", "J9s+", "T9s", "98s", "87s"], call: ["A2o-A7o", "K7o", "K8o", "Q7o", "Q8o", "J7o", "J8o", "T7o", "T8o", "97s", "86s", "75s", "64s", "53s"] },
+  });
+  const FACING3_SETS = expandRows({
+    UTG: { top: ["QQ+", "AK"], call: ["JJ", "TT", "AQs"] },
+    HJ: { top: ["QQ+", "AK", "AQs"], call: ["JJ", "TT", "99", "AQo"] },
+    CO: { top: ["TT+", "AQ+", "AK"], call: ["99-77", "A2s-A5s", "KQs", "KJs"] },
+    BTN: { top: ["99+", "AQ+", "AK", "A2s-A5s"], call: ["88-77", "AJs", "KQs", "KJs", "ATo"] },
+    SB: { top: ["QQ+", "AK"], call: ["JJ", "TT", "AQs"] },
+  });
+  const HAND_POOLS = [
+    { w: 12, hands: ["AA", "KK", "QQ", "AKs", "AKo"] },
+    { w: 18, hands: ["JJ", "TT", "99", "AQs", "AQo", "AJs", "ATs", "KQs"] },
+    { w: 18, hands: ["KJs", "QJs", "JTs", "T9s", "98s", "87s", "76s", "65s", "A9s", "A8s", "A5s", "A2s"] },
+    { w: 12, hands: ["88", "77", "66", "55", "44", "33", "22"] },
+    { w: 15, hands: ["AJo", "ATo", "KQo", "KJo", "KTo", "QJo", "QTo", "JTo", "A9o", "K9o", "Q9o", "J9o", "A8o"] },
+    { w: 10, hands: ["K8s", "Q8s", "J8s", "T8s", "97s", "86s", "75s", "64s", "54s", "A6s", "A7s"] },
+    { w: 15, hands: ["72o", "82o", "92o", "K2o", "Q3o", "J4o", "T5o", "93o", "84o", "75o"] },
+  ];
+  function randomHandKey() {
+    let r = Math.random() * 100, acc = 0;
+    for (const pool of HAND_POOLS) { acc += pool.w; if (r <= acc) return pick(pool.hands); }
+    return pick(HAND_POOLS[0].hands);
+  }
+  function preflopDecision(mode, hero, vil, key) {
+    if (mode === "rfi") return RFI_SETS[hero] && RFI_SETS[hero].top.has(key) ? "raise" : "fold";
+    if (mode === "vs") { const row = VS_RFI_SETS[hero + ">" + vil]; if (!row) return "fold"; return row.top.has(key) ? "3bet" : row.call.has(key) ? "call" : "fold"; }
+    const row = FACING3_SETS[hero]; if (!row) return "fold";
+    return row.top.has(key) ? "4bet" : row.call.has(key) ? "call" : "fold";
+  }
+  function genPreflop(diff, heroPositions) {
+    const ORDER = SEATS.slice();
+    const requested = (heroPositions || []).filter((x) => SEATS.includes(x));
+    const avail = (cands) => { const f = requested.filter((x) => cands.includes(x)); return f.length ? f : cands; };
+    const modes = [];
+    modes.push(...Array(3).fill("rfi"), ...Array(5).fill("vs"), ...Array(3).fill("f3"));
+    const modeCands = { rfi: ["UTG", "HJ", "CO", "BTN", "SB"], vs: ["HJ", "CO", "BTN", "SB", "BB"], f3: ["UTG", "HJ", "CO", "BTN", "SB"] };
+    const liveModes = modes.filter((m) => !requested.length || requested.some((x) => modeCands[m].includes(x)));
+    const mode = pick(liveModes.length ? liveModes : modes);
+    const key = randomHandKey();
+    if (mode === "rfi") {
+      const hero = pick(avail(modeCands.rfi));
+      const ok = preflopDecision("rfi", hero, "BB", key) === "raise";
+      const q = choiceQ({
+        topic: "preflop", topicLabel: "Preflop by position", title: `RFI from ${hero}`, diff,
+        scenario: `100bb stacks. Action folds to you in ${hero}${hero === "SB" ? " (BB still to act)" : ""}. You hold ${key}. Unlisted = fold (PDF p.14).`,
+        options: [{ id: "raise", label: "Raise to 2.5bb" }, { id: "fold", label: "Fold" }],
+        correctId: ok ? "raise" : "fold",
+        explanation: [`${hero} RFI list: ${RFI_SETS[hero].topTokens.join(", ")}.`, `${key} is ${ok ? "in" : "not in"} that list, so ${ok ? "raise (open)" : "fold"}.`],
+        formula: "RFI by seat (PDF p.14) - unlisted = fold",
+      });
+      q.table = mkTable(hero, "BB", "Hero · " + hero, "Villain · BB", hero + " to act");
+      return q;
+    }
+    if (mode === "vs") {
+      const hero = pick(avail(modeCands.vs));
+      const vil = pick(ORDER.slice(0, ORDER.indexOf(hero)));
+      const dec = preflopDecision("vs", hero, vil, key);
+      const row = VS_RFI_SETS[hero + ">" + vil];
+      const q = choiceQ({
+        topic: "preflop", topicLabel: "Preflop by position", title: `${hero} vs ${vil} open`, diff,
+        scenario: `100bb stacks. Villain (${vil}) opens to 2.5bb, action folds to you in ${hero} holding ${key}. (3-bet size here: 9bb - you are in position on the raiser.)`,
+        options: [{ id: "3bet", label: "3-bet to 9bb" }, { id: "call", label: "Call 2.5bb" }, { id: "fold", label: "Fold" }],
+        correctId: dec,
+        explanation: [`${hero} vs ${vil} row - 3-bet: ${row.topTokens.join(", ")}. Call: ${row.callTokens.join(", ")}.`,
+          `${key} is in the ${dec === "3bet" ? "3-bet" : dec === "call" ? "Call" : "neither (fold)"} column.`],
+        formula: "Vs-RFI matrix (PDF pp.15-16) - unlisted = fold",
+      });
+      q.table = mkTable(hero, vil, "Hero · " + hero, "Villain · " + vil, vil + " opened 2.5bb");
+      return q;
+    }
+    const hero = pick(avail(modeCands.f3));
+    const later = ORDER.slice(ORDER.indexOf(hero) + 1);
+    const vil = pick(later.length ? later : ["BB"]);
+    const dec = preflopDecision("f3", hero, vil, key);
+    const row = FACING3_SETS[hero];
+    const q = choiceQ({
+      topic: "preflop", topicLabel: "Preflop by position", title: `Opened ${hero}, facing a 3-bet`, diff,
+      scenario: `100bb stacks. You opened to 2.5bb from ${hero} holding ${key}. ${vil} 3-bets to 11bb (OOP) / 9bb (IP), action back to you.`,
+      options: [{ id: "4bet", label: "4-bet to 22-25bb" }, { id: "call", label: "Call" }, { id: "fold", label: "Fold" }],
+      correctId: dec,
+      explanation: [`Facing-3-bet row for ${hero} opens - 4-bet: ${row.topTokens.join(", ")}. Call: ${row.callTokens.join(", ")}.`,
+        `${key} is in the ${dec === "4bet" ? "4-bet" : dec === "call" ? "Call" : "neither (fold)"} column - everything else from your open folds.`],
+      formula: "Facing a 3-bet table (PDF p.16) - unlisted = fold",
+    });
+    q.table = mkTable(hero, vil, "Hero · opened " + hero, "Villain · 3-bet " + vil, hero + " opened · " + vil + " 3-bet");
+    return q;
+  }
+
   // ---------- dispatcher ----------
   const TOPIC_GENERATORS = {
     betting: [genPureBluff, genSemiBluff, genValueSizing],
@@ -626,18 +780,19 @@
     autoprofit: [genAutoProfit],
     mda: [genMDA],
     ggrush: [genGGRush],
+    preflop: [(d) => genPreflop(d, [])],
   };
-  const TOPIC_LABELS = { betting: "Betting", facing: "Facing a bet", breakeven: "Quick formulas", board: "Board anatomy", autoprofit: "Auto-profit spots", mda: "MDA micros <25NL", ggrush: "GG Rush NL5/10" };
+  const TOPIC_LABELS = { betting: "Betting", facing: "Facing a bet", breakeven: "Quick formulas", board: "Board anatomy", autoprofit: "Auto-profit spots", mda: "MDA micros <25NL", ggrush: "GG Rush NL5/10", preflop: "Preflop by position" };
 
   function createQuestion(settings) {
     const topics = (settings.topics || []).filter((t) => TOPIC_GENERATORS[t]);
     const diff = clamp(settings.difficulty || 0, 0, 2);
     const topic = topics.length ? pick(topics) : pick(Object.keys(TOPIC_GENERATORS));
     const gen = pick(TOPIC_GENERATORS[topic]);
-    const q = gen(diff);
+    const q = topic === "preflop" ? genPreflop(diff, settings.heroPositions) : gen(diff);
     q.topicLabel = TOPIC_LABELS[q.topic] || q.topicLabel;
     if (!q.table) {
-      const fb = { betting: ["BTN", "BB"], facing: ["BB", "BTN"], breakeven: ["CO", "BB"], board: ["BTN", "BB"], autoprofit: ["BTN", "BB"], mda: ["BTN", "BB"], ggrush: ["BTN", "BB"] }[q.topic] || ["BTN", "BB"];
+      const fb = { betting: ["BTN", "BB"], facing: ["BB", "BTN"], breakeven: ["CO", "BB"], board: ["BTN", "BB"], autoprofit: ["BTN", "BB"], mda: ["BTN", "BB"], ggrush: ["BTN", "BB"], preflop: ["BTN", "BB"] }[q.topic] || ["BTN", "BB"];
       q.table = mkTable(fb[0], fb[1], "Hero", "Villain");
     }
     return q;
@@ -647,7 +802,7 @@
     return Math.abs(value - q.answer) <= q.tolerance;
   }
 
-  const api = { createQuestion, TOPIC_GENERATORS, LEVELS, SEATS, SEAT_POS };
+  const api = { createQuestion, TOPIC_GENERATORS, LEVELS, SEATS, SEAT_POS, preflopDecision, RFI_SETS, VS_RFI_SETS, FACING3_SETS };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.PokerTrainer = api;
 
@@ -660,6 +815,7 @@
       topicChecks: () => Array.from(document.querySelectorAll("input[name=topic]:checked")).map((c) => c.value),
       diff: () => Number(document.querySelector("input[name=diff]:checked")?.value || 0),
       length: () => document.querySelector("input[name=length]:checked")?.value || "endless",
+      heroPositions: () => Array.from(document.querySelectorAll("input[name=heropos]:checked")).map((c) => c.value),
     };
     let session = null; // {total, answered, correct, streak, best, q}
     const statsKey = "pokerTrainerStatsV1";
@@ -678,7 +834,7 @@
     }
 
     function nextQuestion() {
-      const settings = { topics: els.topicChecks(), difficulty: els.diff() };
+      const settings = { topics: els.topicChecks(), difficulty: els.diff(), heroPositions: els.heroPositions() };
       session.q = createQuestion(settings);
       session.answeredFlag = false;
       renderQuestion();
