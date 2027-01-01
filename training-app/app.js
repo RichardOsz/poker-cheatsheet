@@ -28,6 +28,131 @@
     return { hero, villain, heroLabel: heroLabel || "Hero", villainLabel: villainLabel || "Villain", center: center || (hero + " vs " + villain) };
   }
 
+  // ---------- actual cards shown in the question / on the felt ----------
+  // Cards are presentation only: a concrete hand/board that matches what the
+  // scenario describes (draw type, medium pair, brick, ...). The numeric
+  // estimates in the text (equity, fold equity, outs) stay authoritative.
+  const CARD_RANKS = ["2", "3", "4", "5", "6", "7", "8", "9", "T", "J", "Q", "K", "A"];
+  const CARD_SUITS = ["s", "h", "d", "c"];
+  function freshDeck() { return shuffle(CARD_RANKS.flatMap((r) => CARD_SUITS.map((s) => ({ r, s })))); }
+  function takeRank(deck, rank, n) {
+    const out = [];
+    for (let i = 0; i < (n || 1) && deck.length; i++) {
+      const idx = deck.findIndex((c) => c.r === rank);
+      if (idx < 0) break;
+      out.push(deck.splice(idx, 1)[0]);
+    }
+    return out;
+  }
+  function dropRanks(deck, ranks) { for (let i = deck.length - 1; i >= 0; i--) if (ranks.includes(deck[i].r)) deck.splice(i, 1); }
+  function distinctRankCards(deck, n, excludeRanks, pool) {
+    const ranks = shuffle((pool || CARD_RANKS).filter((r) => !(excludeRanks || []).includes(r))).slice(0, n);
+    return ranks.flatMap((r) => takeRank(deck, r, 1));
+  }
+  function randomHoleCards() { return freshDeck().slice(0, 2); }
+  function heroCardsForKey(key) { // "AKs" / "AKo" / "JJ" -> two concrete cards (10 displays as T)
+    const hi = key[0], lo = key[1];
+    const suits = shuffle(CARD_SUITS.slice());
+    if (hi === lo) return [{ r: hi, s: suits[0] }, { r: lo, s: suits[1] }];
+    return key.endsWith("s")
+      ? [{ r: hi, s: suits[0] }, { r: lo, s: suits[0] }]
+      : [{ r: hi, s: suits[0] }, { r: lo, s: suits[1] }];
+  }
+  function catcherRiverCards() { // medium pocket pair on a 5-card river board (no set)
+    const deck = freshDeck();
+    const pairRank = pick(CARD_RANKS.slice(5, 11)); // 7..J
+    const hero = takeRank(deck, pairRank, 2);
+    dropRanks(deck, [pairRank]);
+    return { hero, board: distinctRankCards(deck, 5, [pairRank]) };
+  }
+  function missedHandCards(street) { // bluffing hand that missed: no pair with the board
+    const deck = freshDeck();
+    const nBoard = street === "river" ? 5 : street === "turn" ? 4 : 3;
+    const hero = distinctRankCards(deck, 2);
+    dropRanks(deck, hero.map((c) => c.r));
+    return { hero, board: distinctRankCards(deck, nBoard, hero.map((c) => c.r)) };
+  }
+  function semiBluffFlopCards() {
+    const type = pick(["flush", "oesd", "combo"]);
+    const suit = pick(CARD_SUITS);
+    const otherSuit = pick(CARD_SUITS.filter((s) => s !== suit));
+    if (type === "oesd") {
+      const start = randInt(3, 9);
+      const R = (i) => CARD_RANKS[i];
+      const suits = shuffle(CARD_SUITS.slice());
+      return {
+        hero: [{ r: R(start - 1), s: suits[0] }, { r: R(start + 3), s: suits[1] }],
+        board: [{ r: R(start), s: suits[2] }, { r: R(start + 1), s: suits[3] }, { r: R(start + 2), s: suits[0] }],
+      };
+    }
+    const ranks = shuffle(CARD_RANKS.slice()).slice(0, 5);
+    if (type === "flush") return { hero: [{ r: ranks[0], s: suit }, { r: ranks[1], s: suit }], board: [{ r: ranks[2], s: suit }, { r: ranks[3], s: suit }, { r: ranks[4], s: otherSuit }] };
+    const start = randInt(4, 9);
+    const low = pick(CARD_RANKS.slice(0, 4).filter((r) => ![CARD_RANKS[start - 1], CARD_RANKS[start], CARD_RANKS[start + 1], CARD_RANKS[start + 2]].includes(r)));
+    return {
+      hero: [{ r: CARD_RANKS[start - 1], s: suit }, { r: CARD_RANKS[start + 2], s: suit }],
+      board: [{ r: CARD_RANKS[start], s: suit }, { r: CARD_RANKS[start + 1], s: suit }, { r: low, s: otherSuit }],
+    };
+  }
+  function drawTurnCards(outs) {
+    const suit = pick(CARD_SUITS);
+    const otherSuit = pick(CARD_SUITS.filter((s) => s !== suit));
+    if (outs >= 9) { // flush draw
+      const ranks = shuffle(CARD_RANKS.slice()).slice(0, 6);
+      return { hero: [{ r: ranks[0], s: suit }, { r: ranks[1], s: suit }], board: [{ r: ranks[2], s: suit }, { r: ranks[3], s: suit }, { r: ranks[4], s: otherSuit }, { r: ranks[5], s: otherSuit }] };
+    }
+    if (outs >= 7) { // open-ended straight draw
+      const start = randInt(3, 9);
+      const R = (i) => CARD_RANKS[i];
+      const suits = shuffle(CARD_SUITS.slice());
+      const extra = pick(CARD_RANKS.slice(0, 4).filter((r) => ![R(start - 1), R(start), R(start + 1), R(start + 2), R(start + 3)].includes(r)));
+      return { hero: [{ r: R(start - 1), s: suits[0] }, { r: R(start + 3), s: suits[1] }], board: [{ r: R(start), s: suits[2] }, { r: R(start + 1), s: suits[3] }, { r: R(start + 2), s: suits[0] }, { r: extra, s: suits[1] }] };
+    }
+    // gutshot + overcard
+    const start = randInt(3, 7);
+    const R = (i) => CARD_RANKS[i];
+    const suits = shuffle(CARD_SUITS.slice());
+    const extra = pick(CARD_RANKS.slice(0, 4).filter((r) => ![R(start), R(start + 1), R(start + 2), R(start + 3)].includes(r)));
+    return { hero: [{ r: R(start + 2), s: suits[0] }, { r: R(start + 5), s: suits[1] }], board: [{ r: R(start), s: suits[2] }, { r: R(start + 1), s: suits[3] }, { r: R(start + 3), s: suits[0] }, { r: extra, s: suits[1] }] };
+  }
+  function valueTurnCards() { // strong value hand on the turn: overpair or top pair
+    const deck = freshDeck();
+    if (chance(0.5)) {
+      const pairRank = pick(CARD_RANKS.slice(10)); // Q/K/A
+      const hero = takeRank(deck, pairRank, 2);
+      const pool = CARD_RANKS.slice(0, CARD_RANKS.indexOf(pairRank));
+      dropRanks(deck, [pairRank]);
+      return { hero, board: distinctRankCards(deck, 4, [], pool) };
+    }
+    const hero = takeRank(deck, "A", 1).concat(distinctRankCards(deck, 1, ["A"]));
+    const boardAce = takeRank(deck, "A", 1)[0];
+    dropRanks(deck, ["A"]);
+    return { hero, board: [boardAce].concat(distinctRankCards(deck, 3, hero.map((c) => c.r))) };
+  }
+  function dryHighFlopCards() {
+    const deck = freshDeck();
+    const hi = pick(CARD_RANKS.slice(10)); // Q/K/A
+    const suits = shuffle(CARD_SUITS.slice());
+    const hiCard = takeRank(deck, hi, 1)[0]; hiCard.s = suits[0];
+    dropRanks(deck, [hi]);
+    const lows = distinctRankCards(deck, 2, [], CARD_RANKS.slice(0, 7));
+    lows.forEach((c, i) => { c.s = suits[i + 1]; });
+    return [hiCard].concat(lows);
+  }
+  function lowBoardCards(n) {
+    const deck = freshDeck();
+    return distinctRankCards(deck, n, [], CARD_RANKS.slice(0, 7)); // 2..8, nothing completes
+  }
+  function weakPairFlopCards() { // weak pocket pair + flop (backdoor suit on board)
+    const deck = freshDeck();
+    const pairRank = pick(CARD_RANKS.slice(2, 7)); // 4..8
+    const hero = takeRank(deck, pairRank, 2);
+    dropRanks(deck, [pairRank]);
+    const board = distinctRankCards(deck, 3, [pairRank]);
+    board[0].s = hero[0].s;
+    return { hero, board };
+  }
+
   // difficulty: 0 beginner, 1 intermediate, 2 expert
   const LEVELS = ["Beginner", "Intermediate", "Expert"];
   function marginPP(diff) { return [8, 5, 3][diff]; }          // percentage-point margin from break-even
@@ -44,13 +169,13 @@
     const s = stepPct(diff);
     return clamp(Math.round(pct / s) * s, 1, 95) / 100;
   }
-  function choiceQ({ topic, topicLabel, title, scenario, options, correctId, explanation, formula, diff }) {
+  function choiceQ({ topic, topicLabel, title, scenario, options, correctId, explanation, formula, diff, cards }) {
     const opts = shuffle(options.map((o) => ({ id: o.id, label: o.label, correct: o.id === correctId })));
-    return { topic, topicLabel, title, level: LEVELS[diff], scenario, type: "choice", options: opts, correctId, explanation, formula };
+    return { topic, topicLabel, title, level: LEVELS[diff], scenario, type: "choice", options: opts, correctId, explanation, formula, cards };
   }
-  function numericQ({ topic, topicLabel, title, scenario, prompt, answer, unit, decimals, explanation, formula, diff }) {
+  function numericQ({ topic, topicLabel, title, scenario, prompt, answer, unit, decimals, explanation, formula, diff, cards }) {
     const tol = unit === "%" ? [2, 1, 0.6][diff] : Math.max(1, answer * 0.04);
-    return { topic, topicLabel, title, level: LEVELS[diff], scenario, type: "numeric", prompt, answer, unit, decimals: decimals || 0, tolerance: tol, explanation, formula };
+    return { topic, topicLabel, title, level: LEVELS[diff], scenario, type: "numeric", prompt, answer, unit, decimals: decimals || 0, tolerance: tol, explanation, formula, cards };
   }
   const ACT_BET = [{ id: "bet", label: "Bet" }, { id: "check", label: "Check / don't bet" }];
   const ACT_CALL = [{ id: "call", label: "Call" }, { id: "fold", label: "Fold" }];
@@ -67,7 +192,7 @@
         return numericQ({
           topic: "betting", topicLabel: "Betting", title: "Pure bluff EV", diff,
           scenario: `Pot ${money(pot)}, you bet ${money(bet)} (${sizePct}% pot) as a pure bluff (no equity). You estimate opponent folds ${Math.round(fe * 100)}% of the time.`,
-          prompt: "What is the EV of this bluff, in $? (negative allowed)", answer: ev, unit: "$", decimals: 0,
+          prompt: "What is the EV of this bluff, in $? (negative allowed)", answer: ev, unit: "$", decimals: 0, cards: { hero: randomHoleCards(), board: [] },
           explanation: [`Break-even fold equity = B/(P+B) = ${bet}/${pot + bet} = ${be.toFixed(1)}%. You estimated ${Math.round(fe * 100)}% folds.`,
             `EV = FE x P - (1-FE) x B = ${fe.toFixed(2)} x ${pot} - ${(1 - fe).toFixed(2)} x ${bet} = ${money(ev)}.`],
           formula: "EV(bluff) = FE x P - (1-FE) x B",
@@ -76,7 +201,7 @@
       return choiceQ({
         topic: "betting", topicLabel: "Betting", title: "Pure bluff or check?", diff,
         scenario: `Pot ${money(pot)}, considering a ${money(bet)} bet (${sizePct}% pot) as a pure bluff (no equity). You estimate opponent folds ${Math.round(fe * 100)}% of the time.`,
-        options: ACT_BET, correctId: ev > 0 ? "bet" : "check",
+        options: ACT_BET, correctId: ev > 0 ? "bet" : "check", cards: { hero: randomHoleCards(), board: [] },
         explanation: [`Break-even fold equity = B/(P+B) = ${bet}/${pot + bet} = ${be.toFixed(1)}% (master table, p.1).`,
           `Estimated folds ${Math.round(fe * 100)}% ${ev > 0 ? "exceeds" : "falls short of"} break-even.`,
           `EV = ${fe.toFixed(2)} x ${pot} - ${(1 - fe).toFixed(2)} x ${bet} = ${money(ev)}.`],
@@ -103,7 +228,7 @@
       const q = choiceQ({
         topic: "betting", topicLabel: "Betting", title: "Semi-bluff the draw?", diff,
         scenario: `Pot ${money(pot)} on the flop, you are ${pair.phrase}. You bet ${money(bet)} (${sizePct}% pot) with a strong draw: effective equity if called e = ${Math.round(e * 100)}% (after discounting dirty outs / future costs). Estimate ${Math.round(fe * 100)}% folds.`,
-        options: ACT_BET, correctId: ev > 0 ? "bet" : "check",
+        options: ACT_BET, correctId: ev > 0 ? "bet" : "check", cards: semiBluffFlopCards(),
         explanation: [`Pure-bluff EV at this fold rate would be ${money(pureEv)} (break-even FE = ${(bet / (pot + bet) * 100).toFixed(1)}%).`,
           `With equity: EV = FE x P + (1-FE) x [e x (P+2B) - B] = ${fe.toFixed(2)} x ${pot} + ${(1 - fe).toFixed(2)} x (${e.toFixed(2)} x ${pot + 2 * bet} - ${bet}) = ${money(ev)}.`,
           `The equity leg is why a draw can bet profitably below pure-bluff break-even FE.`],
@@ -137,7 +262,7 @@
         scenario: `Turn, pot ${money(pot)}, you have a strong value hand. Estimates by size - smaller bets are called by weaker hands (higher equity for you), bigger bets only by better hands:\n` +
           rows.map((r) => `• Bet ${money(r.bet)} (${r.sizePct}%): called ${Math.round(r.callP * 100)}%, your equity when called ${Math.round(r.eq * 100)}%`).join("\n"),
         options: rows.map((r, i) => ({ id: "s" + i, label: `Bet ${money(r.bet)} (${r.sizePct}% pot)` })),
-        correctId: "s" + rows.indexOf(best),
+        correctId: "s" + rows.indexOf(best), cards: valueTurnCards(),
         explanation: rows.map((r) => `Bet ${money(r.bet)}: EV = ${(1 - r.callP).toFixed(2)} x ${pot} + ${r.callP.toFixed(2)} x (${r.eq.toFixed(2)} x ${pot + 2 * r.bet} - ${r.bet}) = ${money(r.ev)}.`),
         formula: "EV(bet) = FE x P + (1-FE) x [e x (P+2B) - B]  -  size chooses the calling range",
       });
@@ -157,7 +282,7 @@
         return numericQ({
           topic: "facing", topicLabel: "Facing a bet", title: "Call EV (no future action)", diff,
           scenario: `River (no future action). Pot ${money(pot)}, you face a ${money(bet)} bet (${sizePct}% pot). Your equity vs his betting range is ${Math.round(e * 100)}%.`,
-          prompt: "EV of calling, in $? (negative allowed)", answer: ev, unit: "$", decimals: 0,
+          prompt: "EV of calling, in $? (negative allowed)", answer: ev, unit: "$", decimals: 0, cards: catcherRiverCards(),
           explanation: [`Needed equity = B/(P+2B) = ${bet}/${pot + 2 * bet} = ${need.toFixed(1)}%.`,
             `EV(call) = e x (P+2B) - B = ${e.toFixed(2)} x ${pot + 2 * bet} - ${bet} = ${money(ev)}.`],
           formula: "EV(call) = e x (P + 2B) - B   |   call if e > B/(P+2B)",
@@ -172,7 +297,7 @@
       const q = choiceQ({
         topic: "facing", topicLabel: "Facing a bet", title: "Call or fold?", diff,
         scenario: `Pot ${money(pot)}, you are ${pair.phrase}, facing a ${money(bet)} bet (${sizePct}% pot). No meaningful future bets expected (river-like). Your equity vs his betting range: ${Math.round(e * 100)}%.`,
-        options: ACT_CALL, correctId: ev > 0 ? "call" : "fold",
+        options: ACT_CALL, correctId: ev > 0 ? "call" : "fold", cards: catcherRiverCards(),
         explanation: [`Needed equity = B/(P+2B) = ${bet}/${pot + 2 * bet} = ${need.toFixed(1)}% (you have ${Math.round(e * 100)}%).`,
           `EV(call) = ${e.toFixed(2)} x ${pot + 2 * bet} - ${bet} = ${money(ev)}.`],
         formula: "EV(call) = e x (P + 2B) - B",
@@ -224,7 +349,7 @@
         scenario: `River, pot ${money(pot)}, facing ${money(bet)} (${sizePct}% pot). You hold a bluff-catcher: beats all his bluffs, loses to all value. His betting range: ${V} value combos vs ${Bl} bluff combos.` +
           (blocker ? `\nYour hand blocks ${removed} ${blocker} combos (they cannot be in his range).` : "") +
           `\nNeeded equity = ${bet}/${pot + 2 * bet} = ${(need * 100).toFixed(1)}%.`,
-        options: ACT_CALL, correctId: call ? "call" : "fold",
+        options: ACT_CALL, correctId: call ? "call" : "fold", cards: catcherRiverCards(),
         explanation: [`After blockers: ${Ve} value vs ${Ble} bluff combos, so your equity = ${Ble}/${Ve + Ble} = ${(e * 100).toFixed(1)}%.`,
           blocker === "value" ? "Your card removed value combos - that blocker helps a caller." : blocker === "bluff" ? "Your card removed bluff combos - fewer bluffs to beat, that blocker hurts a caller." : "No blocker effect in this spot.",
           `EV(call) = ${e.toFixed(2)} x ${pot + 2 * bet} - ${bet} = ${money(e * (pot + 2 * bet) - bet)} (rake-free).`],
@@ -248,7 +373,7 @@
       return choiceQ({
         topic: "facing", topicLabel: "Facing a bet", title: "Facing an overbet", diff,
         scenario: `River, pot ${money(pot)}, facing a ${money(bet)} overbet (${sizePct}% pot). You hold a medium pair: equity ${Math.round(eBf * 100)}% vs his bluffs, only ${Math.round(eVf * 100)}% vs his value. Estimate his betting range is ${Math.round(f * 100)}% bluffs.`,
-        options: ACT_CALL, correctId: e > need ? "call" : "fold",
+        options: ACT_CALL, correctId: e > need ? "call" : "fold", cards: catcherRiverCards(),
         explanation: [`Needed equity = ${bet}/${pot + 2 * bet} = ${(need * 100).toFixed(1)}%.`,
           `Your equity = f x ${eBf.toFixed(2)} + (1-f) x ${eVf.toFixed(2)} = ${e.toFixed(2)} (${(e * 100).toFixed(1)}%).`,
           `Break-even bluff share = ${(need * 100).toFixed(1)}% needs f >= ${(needF * 100).toFixed(0)}% bluffs - MDF assumes balance; your read of f decides.`],
@@ -274,7 +399,7 @@
       return choiceQ({
         topic: "facing", topicLabel: "Facing a bet", title: "Draw: implied odds", diff,
         scenario: `Turn, pot ${money(pot)}, facing ${money(bet)} (${sizePct}% pot) with a draw. Gross outs: ${outs}${dirty ? `, but ${dirty} are dirty (complete a better hand for opponent)` : ""} -> ${clean} clean outs, hit by river approx ${Math.round(hit * 100)}%. Stacks are deep enough that ${implied ? `when you hit you expect to win an extra ${money(implied)} net on the river (villain pays off)` : "villain will not pay off when you hit (implied odds approx $0)"}.`,
-        options: ACT_CALL, correctId: ev > 0 ? "call" : "fold",
+        options: ACT_CALL, correctId: ev > 0 ? "call" : "fold", cards: drawTurnCards(outs),
         explanation: [`Raw price: need ${need.toFixed(1)}% equity; your hit chance is only ${Math.round(hit * 100)}%, raw EV = ${money(e * (pot + 2 * bet) - bet)}.`,
           `Implied adjustment: + hit% x extra-won = ${hit.toFixed(2)} x ${implied} = ${money(hit * implied)}.`,
           `Total approx EV = ${money(ev)}. ${dirty ? "Dirty outs were discounted before pricing - hit% is not the same as having the draw." : ""}`],
@@ -328,10 +453,10 @@
     const ctxHero = ctx.startsWith("Button") ? "BTN" : ctx.split(" ")[0];
     const ctxVillain = ctx.includes("SB called") ? "SB" : "BB";
     const ctxTable = mkTable(ctxHero, ctxVillain, "Preflop raiser", "Caller", ctxHero + " raised · " + ctxVillain + " called");
-    function mk(correctId, scenario, why, table) {
+    function mk(correctId, scenario, why, table, cards) {
       const q = choiceQ({
         topic: "board", topicLabel: "Board anatomy", title: "Board anatomy", diff,
-        scenario, options: opts3, correctId,
+        scenario, options: opts3, correctId, cards,
         explanation: [why], formula: "Range advantage = more equity overall  |  Nut advantage = more of the strongest combos",
       });
       q.table = table || ctxTable;
@@ -343,56 +468,59 @@
       const suits = shuffle(SUITS.slice());
       const cards = [{ r: RANKS[hi], s: suits[0] }, { r: RANKS[lows[0]], s: suits[1] }, { r: RANKS[lows[1]], s: suits[2] }];
       return mk("raiser", `Flop ${cardsStr(cards)} (dry, high, rainbow). ${ctx}. Who does this flop favour?`,
-        "Dry high rainbow favours the raiser: overcards and AA/KK/AK-type combos live in opening ranges; the caller folds most weak pairs/draws. Small wide c-bet spot (#3).");
+        "Dry high rainbow favours the raiser: overcards and AA/KK/AK-type combos live in opening ranges; the caller folds most weak pairs/draws. Small wide c-bet spot (#3).", undefined, { hero: [], board: cards });
     }
     if (kind === "wetConnected") {
       const start = randInt(5, 9);
       const suits = [SUITS[randInt(0, 3)], SUITS[randInt(0, 3)]];
       const cards = [0, 1, 2].map((i) => ({ r: RANKS[start + i], s: i < 2 ? suits[0] : SUITS[(suits.indexOf(suits[0]) + 1) % 4] }));
       return mk("caller", `Flop ${cardsStr(cards)} (wet, connected, two-tone). ${ctx}, defender is in the blinds. Who does this flop favour?`,
-        "Wet connected boards favour the caller/defender: suited connectors, small pairs and straight/flush draws concentrate in calling ranges; the raiser is capped on many straights. Bet polar/check more, float and raise draws as defender.");
+        "Wet connected boards favour the caller/defender: suited connectors, small pairs and straight/flush draws concentrate in calling ranges; the raiser is capped on many straights. Bet polar/check more, float and raise draws as defender.", undefined, { hero: [], board: cards });
     }
     if (kind === "broadway") {
       const start = randInt(9, 10); // T-J-Q or J-Q-K... K-A via 10=Q start gives Q-K-A (indices 10,11,12)
       const suits = shuffle(SUITS.slice());
       const cards = [0, 1, 2].map((i) => ({ r: RANKS[start + i], s: suits[i] }));
       return mk("raiser", `Flop ${cardsStr(cards)} (broadway coordinated). ${ctx}. Who does this flop favour?`,
-        "Broadway coordinated boards favour the raiser: straights and top pairs concentrate in opening ranges, the caller has fewer broadway combos after calling preflop.");
+        "Broadway coordinated boards favour the raiser: straights and top pairs concentrate in opening ranges, the caller has fewer broadway combos after calling preflop.", undefined, { hero: [], board: cards });
     }
     if (kind === "lowDry") {
       const lows = uniqRanks([], 3, 0, 5).sort((a, b) => a - b);
       const suits = shuffle(SUITS.slice());
       const cards = lows.map((r, i) => ({ r: RANKS[r], s: suits[i] }));
       return mk("caller", `Flop ${cardsStr(cards)} (low, dry, rainbow). ${ctx}, defender in BB. Who does this flop favour?`,
-        "Low dry boards favour the BB/caller relatively: the BB defends low pairs, weak aces and wheel-ish hands; the raiser's high-card range misses often. Bettor should check back / bet small and polar.");
+        "Low dry boards favour the BB/caller relatively: the BB defends low pairs, weak aces and wheel-ish hands; the raiser's high-card range misses often. Bettor should check back / bet small and polar.", undefined, { hero: [], board: cards });
     }
     if (kind === "pairedHigh") {
       const pr = pick([11, 12]); const k = randInt(2, 7);
       const s1 = SUITS[randInt(0, 3)]; let s2 = SUITS[randInt(0, 3)]; if (s2 === s1) s2 = SUITS[(SUITS.indexOf(s1) + 1) % 4];
       const cards = [{ r: RANKS[pr], s: s1 }, { r: RANKS[pr], s: s2 }, { r: RANKS[k], s: SUITS[randInt(0, 3)] }];
       return mk("raiser", `Flop ${cardsStr(cards)} (paired high). ${ctx}. Who does this flop favour?`,
-        "Paired-high boards favour the raiser: board trips go to whoever holds a pocket pair / AK-type combos, which sit far more in the raising range than the calling range.");
+        "Paired-high boards favour the raiser: board trips go to whoever holds a pocket pair / AK-type combos, which sit far more in the raising range than the calling range.", undefined, { hero: [], board: cards });
     }
     if (kind === "monotone") {
       const s = pick(SUITS); const rs = uniqRanks([], 3, 2, 12);
       const cards = rs.map((r) => ({ r: RANKS[r], s }));
       return mk("mixed", `Flop ${cardsStr(cards)} (monotone - three of one suit). ${ctx}. Who does this flop favour?`,
-        "Monotone is mixed: the caller has more flush draws, the raiser often has more nut-flush combos (suited broadway raises). Advantage splits by flush rank - play polar, do not range-bet big.");
+        "Monotone is mixed: the caller has more flush draws, the raiser often has more nut-flush combos (suited broadway raises). Advantage splits by flush rank - play polar, do not range-bet big.", undefined, { hero: [], board: cards });
     }
     // turnCard subtype
     const sub = pick(["aceTurn", "brickTurn", "straightTurn"]);
     if (sub === "aceTurn") {
       return mk("raiser", `Flop K-7-2 rainbow, turn A (overcard). You were the preflop raiser and c-bet the flop; BB called. Who gained most on the turn?`,
         "The ace turn spikes the raiser's range (AA/AK/AQ combos the caller rarely has) - a barrel card (spot #8). His pairs without an ace lose relative value.",
-        mkTable("BTN", "BB", "Preflop raiser", "Caller", "BTN raised · BB called"));
+        mkTable("BTN", "BB", "Preflop raiser", "Caller", "BTN raised · BB called"),
+        { hero: [], board: [{ r: "K", s: "s" }, { r: "7", s: "h" }, { r: "2", s: "d" }, { r: "A", s: "c" }] });
     }
     if (sub === "straightTurn") {
       return mk("caller", `Flop 9-8-2, turn 7 (completes straights using T/J). ${ctx}; defender calls preflop with suited connectors. Who gained most on the turn?`,
-        "Straight-completing turns favour the side with connectors in range - typically the BB caller who defends suited connectors/gappers. Second-nut straights and overpairs freeze.");
+        "Straight-completing turns favour the side with connectors in range - typically the BB caller who defends suited connectors/gappers. Second-nut straights and overpairs freeze.",
+        undefined, { hero: [], board: [{ r: "9", s: "s" }, { r: "8", s: "h" }, { r: "2", s: "d" }, { r: "7", s: "c" }] });
     }
     return mk("raiser", `Flop K-7-2 rainbow, turn 3 (brick: low, disconnected, completes nothing). You c-bet as raiser, BB called. Who gained on the turn?`,
       "Nobody improved - draws miss and the caller's range stays capped, so the previous bettor/range leader gains relative fold equity. A barrel/probe card (spots #5/#8), if your sizing needs only modest folds.",
-      mkTable("BTN", "BB", "Preflop raiser", "Caller", "BTN raised · BB called"));
+      mkTable("BTN", "BB", "Preflop raiser", "Caller", "BTN raised · BB called"),
+      { hero: [], board: [{ r: "K", s: "s" }, { r: "7", s: "h" }, { r: "2", s: "d" }, { r: "3", s: "c" }] });
   }
 
   // ---------- AUTO-PROFIT spots ----------
@@ -401,35 +529,41 @@
       {
         street: "Flop / checked-to spots", correct: "Bet 25-33% pot with (near) your whole range",
         table: mkTable("BTN", "BB", "Hero · PFR", "Villain · BB"),
+        cards: () => ({ hero: [], board: dryHighFlopCards() }),
         scenario: (pot) => `Flop, pot ${money(pot)}. Preflop raiser (you, on the button) checked to the big blind; opponent (BB) checks again on a dry high board that favours your range. His likely holdings: weak pairs, ace-high, missed draws.`,
         why: "Spot #1: small bet needs only 20-25% folds; a capped checking range folds far more. Even your weakest bluff profits.",
       },
       {
         street: "River", correct: "Lead a small river bet (25-33% pot) instead of checking",
         table: mkTable("BTN", "BB", "Hero", "Villain · BB"),
+        cards: () => catcherRiverCards(),
         scenario: (pot) => `River, pot ${money(pot)}, checked to you twice. Your medium pair beats his bluffs but cannot call a big bet if you check and he bets.`,
         why: "Spot #2: seizing the small-bet FE math denies him a big bluff and flips a likely check-fold into a small bet.",
       },
       {
         street: "Flop", correct: "Range c-bet 25-33% pot with (near) 100% of your range",
-        scenario: (pot) => `Flop ${pick(["A-9-3 rainbow", "K-7-2 rainbow", "Q-8-4 dry"])} , pot ${money(pot)}. You raised preflop; BB called. Board smashes your opening range (range + nut advantage).`,
+        cards: () => ({ hero: [], board: [{ r: "K", s: "s" }, { r: "7", s: "h" }, { r: "2", s: "d" }] }),
+        scenario: (pot) => `Flop K-7-2 rainbow, pot ${money(pot)}. You raised preflop; BB called. Board smashes your opening range (range + nut advantage).`,
         why: "Spot #3: at 33% pot he can fold at most 25% (MDF) before bluffs auto-profit, yet his calling range folds far more than that here.",
       },
       {
         street: "River", correct: "Overbet 125-200% pot (polar: nuts + blocker bluffs only)",
         table: mkTable("BTN", "BB", "Hero", "Villain · BB"),
+        cards: () => ({ hero: [{ r: "A", s: "s" }, { r: "K", s: "h" }], board: lowBoardCards(5) }),
         scenario: (pot) => `River brick, pot ${money(pot)}. Opponent (BB) check-called flop and turn with a capped range (weak pairs / missed draws). You hold the nuts or a blocker-rich bluff; nothing in between.`,
         why: "Spot #4: at 150% pot he needs 37.5% equity to call - his bluff-catchers rarely have it vs your polar range, so he over-folds.",
       },
       {
         street: "Turn", correct: "Probe bet 33-50% pot (value + semi-bluffs)",
         table: mkTable("BB", "BTN", "Hero · BB", "Villain · BTN"),
+        cards: () => ({ hero: [], board: lowBoardCards(4) }),
         scenario: (pot) => `Turn brick, pot ${money(pot)}. Opponent (BTN) c-bet small on the flop, turn changed nothing for his range and helps your checking range.`,
         why: "Spot #5: his range is capped and he faces a fresh FE decision; you need only 25-33% folds at these sizes.",
       },
       {
         street: "Any street facing a bet (best on flop vs small c-bets)", correct: "Defend wide: call with pairs/draws/backdoors, raise strong draws & value",
         table: mkTable("BB", "BTN", "Hero · BB", "Villain · BTN"),
+        cards: () => weakPairFlopCards(),
         scenario: (pot) => `Pot ${money(pot)}, opponent (BTN) bets only 25% pot (${money(pot * 0.25)}). You hold a weak pair / ace with backdoors (approx 30% equity vs his betting range).`,
         why: "Spot #6: at this price you need only 16.7% equity and MDF says defend 80% - auto-folding donates auto-profit bluffs.",
       },
@@ -448,7 +582,7 @@
     return {
       topic: "autoprofit", topicLabel: "Auto-profit spots", title: "Auto-profit spot?", level: LEVELS[diff],
       scenario: `Street: ${sp.street}.\n` + sp.scenario(pot), type: "choice", options,
-      correctId: "ok", table: spTable, explanation: [sp.why], formula: "Auto-profit: opponent must fold/continue beyond break-even (p.1 master table)",
+      correctId: "ok", table: spTable, cards: sp.cards ? sp.cards() : undefined, explanation: [sp.why], formula: "Auto-profit: opponent must fold/continue beyond break-even (p.1 master table)",
       _correctLabel: sp.correct,
     };
   }
@@ -465,7 +599,7 @@
         return choiceQ({
           topic: "mda", topicLabel: "MDA micros <25NL", title: "MDA: river defence at micros", diff,
           scenario: `NL10 ($10NL). River, pot ${money(pot)}, unknown pool opponent bets ${money(bet)} (${sizePct}% pot). MDA pool data: pool river bets at micros are value-heavy - only approx ${Math.round(bluffShare * 100)}% bluffs. Your pair beats bluffs, loses to value.`,
-          options: ACT_CALL, correctId: e > need ? "call" : "fold",
+          options: ACT_CALL, correctId: e > need ? "call" : "fold", cards: catcherRiverCards(),
           explanation: [`Needed equity = ${(need * 100).toFixed(1)}%; your equity approx = bluff share = ${Math.round(e * 100)}% (MDA tendency, p.7).`,
             `Pool river under-bluffing means folding more than MDF here is correct - hero calls bleed rake at <25NL.`],
           formula: "e approx bluff share of betting range  |  call if e > B/(P+2B)",
@@ -488,7 +622,7 @@
         return numericQ({
           topic: "mda", topicLabel: "MDA micros <25NL", title: "MDA exploit gap", diff,
           scenario: `NL25 or below. ${street === "flop" ? "Flop" : street === "turn" ? "Turn" : "River"}: pot ${money(pot)}, you consider a ${money(bet)} bluff (${sizePct}% pot) vs ${segment}. Pool fold frequency to this size: ${poolFold}%.`,
-          prompt: "Exploit gap in percentage points (pool fold% minus break-even FE%)", answer: gap, unit: "pp", decimals: 0,
+          prompt: "Exploit gap in percentage points (pool fold% minus break-even FE%)", answer: gap, unit: "pp", decimals: 0, cards: missedHandCards(street),
           explanation: [`Break-even FE = B/(P+B) = ${bet}/${pot + bet} = ${be.toFixed(1)}%.`, `Gap = ${poolFold}% - ${be.toFixed(1)}% = ${gap.toFixed(0)}pp. ${gap > 0 ? "Positive: bluffs auto-profit vs this pool/segment." : "Negative: pool calls too much - bluff less, value bet more."}`],
           formula: "MDA exploit gap = pool fold% - B/(P+B)",
         });
@@ -496,7 +630,7 @@
       return choiceQ({
         topic: "mda", topicLabel: "MDA micros <25NL", title: "MDA bluff decision", diff,
         scenario: `NL25 or below, ${street}. Pot ${money(pot)}, considering a ${money(bet)} bluff (${sizePct}% pot, no equity). Opponent: ${segment}. ${segment.includes("station") ? "He rarely folds any street." : segment.includes("over-folder") ? "He folds turn/river to pressure." : "Use pool tendencies for this street."} Pool fold frequency to this size: approx ${poolFold}%.`,
-        options: ACT_BET, correctId: gap > 0 ? "bet" : "check",
+        options: ACT_BET, correctId: gap > 0 ? "bet" : "check", cards: missedHandCards(street),
         explanation: [`Break-even FE = ${be.toFixed(1)}%; pool folds ${poolFold}% -> gap ${gap.toFixed(0)}pp.`,
           segment.includes("station") ? "Segment overrides pool average: stations under-fold, so turn bluff EV down / value-bet instead." : "At micros the fold gap widens flop -> turn -> river (p.7); check the street before bluffing."],
         formula: "Exploit gap = pool fold% - B/(P+B)  (>0: bluff)",
@@ -538,7 +672,7 @@
       }
       const q = choiceQ({
         topic: "ggrush", topicLabel: "GG Rush NL5/10", title: isBluff ? "GG Rush: bluff after rake?" : "GG Rush: call after rake?", diff,
-        scenario, options, correctId,
+        scenario, options, correctId, cards: isBluff ? { hero: randomHoleCards(), board: [] } : catcherRiverCards(),
         explanation: [
           `Rake-free EV would be ${rawBB.toFixed(1)}bb.`,
           `Final pot ${finalBB}bb: GG deducts ${dedBB.toFixed(2)}bb (5% capped at 3bb${finalBB >= 30 ? " + 0.5bb Cash Drop fee (pot 30bb+)" : ""}).`,
@@ -571,7 +705,7 @@
       topic: "ggrush", topicLabel: "GG Rush NL5/10", title: "GG Rush RFI", diff,
       scenario: `${stake.label} Rush & Cash, 100bb. Action folds to you ${pos === "SB" ? "in the small blind (BB still to act)" : "in " + pos}. You hold ${tpl.hand}. Open-fold decision (open to 2.5bb).`,
       options: [{ id: "raise", label: "Raise (open)" }, { id: "fold", label: "Fold" }],
-      correctId: raise ? "raise" : "fold",
+      correctId: raise ? "raise" : "fold", cards: { hero: heroCardsForKey(tpl.hand), board: [] },
       explanation: [tpl.min === 99 ? `${tpl.hand} is never an RFI at NL5/NL10.` :
         raise ? `Per the addendum RFI table, ${tpl.hand} opens from ${POS5[tpl.min]} onward - you are ${pos}, so raise.` :
         `Per the addendum RFI table, ${tpl.hand} only opens from ${POS5[tpl.min]} onward - from ${pos} it is a fold at these stakes.`],
@@ -602,7 +736,7 @@
       topic: "ggrush", topicLabel: "GG Rush NL5/10", title: "GG Rush: facing an RFI", diff,
       scenario: `${stake.label} Rush & Cash, 100bb. Villain (${sp.vil}) opens to 2.5bb. You are ${sp.hero} holding ${sp.hand}.`,
       options: [{ id: "3bet", label: "3-bet" }, { id: "call", label: "Call" }, { id: "fold", label: "Fold" }],
-      correctId: sp.ok,
+      correctId: sp.ok, cards: { hero: heroCardsForKey(sp.hand), board: [] },
       explanation: [sp.why],
       formula: "3-bet/call/fold ranges p.15 - GG also rakes 3-bet pots that end preflop",
     });
@@ -729,7 +863,7 @@
         topic: "preflop", topicLabel: "Preflop by position", title: `RFI from ${hero}`, diff,
         scenario: `100bb stacks. Action folds to you in ${hero}${hero === "SB" ? " (BB still to act)" : ""}. You hold ${key}. Unlisted = fold (PDF p.14).`,
         options: [{ id: "raise", label: "Raise to 2.5bb" }, { id: "fold", label: "Fold" }],
-        correctId: ok ? "raise" : "fold",
+        correctId: ok ? "raise" : "fold", cards: { hero: heroCardsForKey(key), board: [] },
         explanation: [`${hero} RFI list: ${RFI_SETS[hero].topTokens.join(", ")}.`, `${key} is ${ok ? "in" : "not in"} that list, so ${ok ? "raise (open)" : "fold"}.`],
         formula: "RFI by seat (PDF p.14) - unlisted = fold",
       });
@@ -745,7 +879,7 @@
         topic: "preflop", topicLabel: "Preflop by position", title: `${hero} vs ${vil} open`, diff,
         scenario: `100bb stacks. Villain (${vil}) opens to 2.5bb, action folds to you in ${hero} holding ${key}. (3-bet size here: 9bb - you are in position on the raiser.)`,
         options: [{ id: "3bet", label: "3-bet to 9bb" }, { id: "call", label: "Call 2.5bb" }, { id: "fold", label: "Fold" }],
-        correctId: dec,
+        correctId: dec, cards: { hero: heroCardsForKey(key), board: [] },
         explanation: [`${hero} vs ${vil} row - 3-bet: ${row.topTokens.join(", ")}. Call: ${row.callTokens.join(", ")}.`,
           `${key} is in the ${dec === "3bet" ? "3-bet" : dec === "call" ? "Call" : "neither (fold)"} column.`],
         formula: "Vs-RFI matrix (PDF pp.15-16) - unlisted = fold",
@@ -762,7 +896,7 @@
       topic: "preflop", topicLabel: "Preflop by position", title: `Opened ${hero}, facing a 3-bet`, diff,
       scenario: `100bb stacks. You opened to 2.5bb from ${hero} holding ${key}. ${vil} 3-bets to 11bb (OOP) / 9bb (IP), action back to you.`,
       options: [{ id: "4bet", label: "4-bet to 22-25bb" }, { id: "call", label: "Call" }, { id: "fold", label: "Fold" }],
-      correctId: dec,
+      correctId: dec, cards: { hero: heroCardsForKey(key), board: [] },
       explanation: [`Facing-3-bet row for ${hero} opens - 4-bet: ${row.topTokens.join(", ")}. Call: ${row.callTokens.join(", ")}.`,
         `${key} is in the ${dec === "4bet" ? "4-bet" : dec === "call" ? "Call" : "neither (fold)"} column - everything else from your open folds.`],
       formula: "Facing a 3-bet table (PDF p.16) - unlisted = fold",
@@ -802,7 +936,7 @@
     return Math.abs(value - q.answer) <= q.tolerance;
   }
 
-  const api = { createQuestion, TOPIC_GENERATORS, LEVELS, SEATS, SEAT_POS, preflopDecision, RFI_SETS, VS_RFI_SETS, FACING3_SETS };
+  const api = { createQuestion, TOPIC_GENERATORS, LEVELS, SEATS, SEAT_POS, preflopDecision, RFI_SETS, VS_RFI_SETS, FACING3_SETS, heroCardsForKey };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   global.PokerTrainer = api;
 
@@ -839,12 +973,63 @@
       session.answeredFlag = false;
       renderQuestion();
     }
+    const SUIT_GLYPH = { s: "♠", h: "♥", d: "♦", c: "♣" };
+    const SUIT_NAME = { s: "spades", h: "hearts", d: "diamonds", c: "clubs" };
+    const RANK_NAME = { "2": "Two", "3": "Three", "4": "Four", "5": "Five", "6": "Six", "7": "Seven", "8": "Eight", "9": "Nine", T: "Ten", J: "Jack", Q: "Queen", K: "King", A: "Ace" };
+    function makeCardEl(card) {
+      const el = document.createElement("div");
+      el.className = "playCard " + ((card.s === "h" || card.s === "d") ? "red" : "black");
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", `${RANK_NAME[card.r] || card.r} of ${SUIT_NAME[card.s] || card.s}`);
+      const rankText = card.r === "T" ? "10" : card.r;
+      ["tl", "br"].forEach((corner) => {
+        const c = document.createElement("span"); c.className = "pcCorner " + corner; c.setAttribute("aria-hidden", "true");
+        const b = document.createElement("b"); b.textContent = rankText; c.appendChild(b);
+        const i = document.createElement("i"); i.textContent = SUIT_GLYPH[card.s]; c.appendChild(i);
+        el.appendChild(c);
+      });
+      const pip = document.createElement("span"); pip.className = "pcSuit"; pip.setAttribute("aria-hidden", "true"); pip.textContent = SUIT_GLYPH[card.s];
+      el.appendChild(pip);
+      return el;
+    }
+    function makeCardBackEl() {
+      const el = document.createElement("div");
+      el.className = "playCard back";
+      el.setAttribute("role", "img"); el.setAttribute("aria-label", "Face-down card");
+      return el;
+    }
+    function boardLabel(n) { return n >= 5 ? "River" : n === 4 ? "Turn" : n === 3 ? "Flop" : "Board"; }
+    function renderCardRow(q) {
+      const wrap = $("cardRow"); if (!wrap) return;
+      wrap.innerHTML = "";
+      const cards = q.cards || {};
+      const hero = cards.hero || [], board = cards.board || [];
+      if (!hero.length && !board.length) { wrap.classList.add("hidden"); return; }
+      wrap.classList.remove("hidden");
+      const addGroup = (label, list) => {
+        if (!list.length) return;
+        const g = document.createElement("div"); g.className = "cardGroup";
+        const lab = document.createElement("div"); lab.className = "cardGroupLabel"; lab.textContent = label; g.appendChild(lab);
+        const row = document.createElement("div"); row.className = "cardGroupRow";
+        list.forEach((c) => row.appendChild(makeCardEl(c)));
+        g.appendChild(row); wrap.appendChild(g);
+      };
+      addGroup("Your hand", hero);
+      addGroup(boardLabel(board.length), board);
+    }
     function renderTable(q) {
       const wrap = $("pokerTable"); if (!wrap) return;
       wrap.innerHTML = "";
       if (!q.table) { wrap.classList.add("hidden"); return; }
       wrap.classList.remove("hidden");
+      const cards = q.cards || {};
+      const heroCards = cards.hero || [], boardCards = cards.board || [], villainCards = cards.villain || [];
       const felt = document.createElement("div"); felt.className = "felt";
+      if (boardCards.length) {
+        const bc = document.createElement("div"); bc.className = "boardCards";
+        boardCards.forEach((c) => bc.appendChild(makeCardEl(c)));
+        felt.appendChild(bc);
+      }
       const center = document.createElement("div"); center.className = "tableCenter"; center.textContent = q.table.center || (q.table.hero + " vs " + q.table.villain);
       felt.appendChild(center);
       SEATS.forEach((pos) => {
@@ -856,6 +1041,17 @@
         if (isHero || isVillain) { const s = document.createElement("small"); s.textContent = isHero ? q.table.heroLabel : q.table.villainLabel; seat.appendChild(s); }
         felt.appendChild(seat);
       });
+      const addHoleCards = (pos, list, faceDown) => {
+        if (!list.length && !faceDown) return;
+        const [sx, sy] = SEAT_POS[pos];
+        const g = document.createElement("div"); g.className = "tableHole";
+        g.style.left = (sx + (50 - sx) * 0.3) + "%"; g.style.top = (sy + (50 - sy) * 0.3) + "%";
+        (faceDown ? [makeCardBackEl(), makeCardBackEl()] : list.map(makeCardEl)).forEach((el) => g.appendChild(el));
+        felt.appendChild(g);
+      };
+      addHoleCards(q.table.hero, heroCards, false);
+      if (villainCards.length) addHoleCards(q.table.villain, villainCards, false);
+      else if (heroCards.length) addHoleCards(q.table.villain, [], true); // villain's cards stay face-down
       wrap.appendChild(felt);
     }
     function renderQuestion() {
@@ -863,6 +1059,7 @@
       $("qTopic").textContent = `${q.topicLabel} · ${q.level}`;
       $("qTitle").textContent = q.title;
       $("qScenario").textContent = q.scenario;
+      renderCardRow(q);
       renderTable(q);
       $("feedback").classList.add("hidden");
       $("nextBtn").classList.add("hidden");
